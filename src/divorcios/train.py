@@ -477,12 +477,12 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
     )
 
     detalle[["cve_mun", "mes_objetivo", objetivo, "prediccion", "error"]].to_csv(
-        cfg.reports_dir / "predicciones_test.csv", index=False
+        cfg.reports_dir / "predicciones_test.csv", index=False, lineterminator="\n"
     )
 
     coef = modelo_servido.coeficientes()
     if coef is not None:
-        coef.to_csv(cfg.reports_dir / "coeficientes.csv", index=False)
+        coef.to_csv(cfg.reports_dir / "coeficientes.csv", index=False, lineterminator="\n")
 
     (cfg.reports_dir / "metrics.md").write_text(
         _markdown_metricas(tabla, metricas_train, metricas_test, rodante, coef, metadatos, servido),

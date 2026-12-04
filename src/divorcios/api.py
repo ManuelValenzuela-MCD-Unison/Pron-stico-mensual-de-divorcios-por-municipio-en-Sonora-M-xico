@@ -66,6 +66,13 @@ def crear_app():
         ),
         version="0.1.0",
         lifespan=lifespan,
+        # Telemetría nativa desactivada a propósito. El proyecto no usa
+        # OpenTelemetry, y en FastAPI 0.165 la ruta de telemetría llama a
+        # `opentelemetry._logs.get_logger` con la firma vieja: con
+        # opentelemetry-api >= 1.46 (que hizo `version` y `schema_url` de
+        # solo-nombre) toda petición falla con un 500. Se declara apagada
+        # en lugar de depender de la versión transitiva que resuelva pip.
+        telemetry={"tracing": False, "metrics": False, "logs": False},
     )
 
     def _cabecera() -> dict:

@@ -83,12 +83,37 @@ construir, y el CI la corre como paso independiente.
 | API con documentación interactiva | Hecho | `/docs` (FastAPI automático) |
 | Prueba de humo de los cuatro endpoints con un cliente real | Hecho | `httpx` contra `/health`, `/modelo`, `/pronostico`, `/predecir` |
 | Reproducción por un tercero sin editar código | Hecho | README §5 |
+| Imagen construida y pipeline contenedizado ejecutado | Hecho | `docker compose run --rm trainer` (exit 0) |
+| Servicio desplegado respondiendo en el contenedor | Hecho | `docker compose up -d api` → `healthy`, `/health` y `/deriva` OK |
 | Despliegue en un proveedor cloud con URL pública | Pendiente | Requiere cuenta y credenciales |
 
-**Pendiente de verificar:** el `docker build` no se pudo ejecutar porque el motor de Docker no
-estaba en marcha en el equipo de desarrollo. El `Dockerfile` y el `compose.yaml` están escritos y
-revisados, pero la imagen aún no se ha construido. La prueba de humo de la API sí se corrió, con
-el entorno virtual del proyecto y el servicio levantado en local.
+**Verificado el 2026-12-04.** La imagen se construyó (`divorcios-sonora:local`), el pipeline completo
+corrió dentro del contenedor con salida 0, y el servicio quedó en estado `healthy` atendiendo
+`/health`, `/deriva` y `/pronostico`. El contenedor reportó el mismo modelo (`run_id`
+`20261204T185432-c5a9751c`) y las mismas cifras que la ejecución local.
+
+### Dos hallazgos de reproducibilidad que salieron de contenerizar
+
+**1. Los bytes no eran iguales entre Windows y Linux.** El panel generado en el host y el generado
+en el contenedor diferían en el SHA-256, aunque el contenido numérico era idéntico salvo una
+columna: `mes_sin`, con una diferencia máxima de **1.1e-16** (un bit en el último lugar, porque
+`sin` de MSVC y de glibc no coinciden). Eso cambiaba los bytes del CSV y, con ellos, el `run_id`.
+
+Se corrigió de dos formas: las features de calendario se redondean a 12 decimales y la escritura
+del panel fija `lineterminator="\n"` y `float_format="%.12f"`. Tras el arreglo, el SHA-256 del panel
+es **idéntico en ambas plataformas** (`c5a9751c…`), lo que hace el `run_id` comparable entre
+entornos.
+
+**2. Una dependencia transitiva rompió la API solo dentro del contenedor.** Con FastAPI 0.165.1 el
+contenedor instaló `opentelemetry-api` 1.46.0, que convirtió en argumentos de solo-nombre los
+parámetros de `get_logger`. FastAPI todavía lo llamaba con la firma anterior, así que **toda
+petición devolvía 500** — mientras en el entorno local funcionaba, porque allí se había resuelto
+`opentelemetry-api` 1.45.3.
+
+La API no usa OpenTelemetry, así que la telemetría nativa se desactiva explícitamente
+(`telemetry={"tracing": False, "metrics": False, "logs": False}`) y la versión de FastAPI se acota a
+la verificada. La lección es más general: **fijar solo las dependencias directas no basta**; un
+`lock` de todo el árbol habría evitado el incidente. Queda como siguiente paso.
 
 ## 7. Monitoreo
 

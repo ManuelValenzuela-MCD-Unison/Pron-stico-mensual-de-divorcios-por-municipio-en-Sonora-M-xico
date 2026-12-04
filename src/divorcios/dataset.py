@@ -64,7 +64,18 @@ def _escribir(df: pd.DataFrame, ruta: Path, columnas: list[str] | None = None) -
     if columnas:
         presentes = [c for c in columnas if c in df.columns]
         df = df.loc[:, presentes]
-    df.to_csv(ruta, index=False, encoding="utf-8")
+    # `lineterminator` y `float_format` fijos: en Windows pandas escribiría
+    # CRLF y, con la representación por omisión, diferencias de un bit en el
+    # último decimal harían que el SHA-256 del panel no coincidiera con el del
+    # contenedor Linux. Con esto el panel es byte-idéntico en ambas
+    # plataformas y el `run_id` resulta comparable.
+    df.to_csv(
+        ruta,
+        index=False,
+        encoding="utf-8",
+        lineterminator="\n",
+        float_format="%.12f",
+    )
     log.info("Escrito %s (%d filas, %d columnas)", ruta.name, len(df), df.shape[1])
     return ruta
 

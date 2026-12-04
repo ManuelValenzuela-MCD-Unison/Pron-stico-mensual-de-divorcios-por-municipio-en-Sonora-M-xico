@@ -7,8 +7,9 @@ de modelos, evaluación contra baselines, API contenerizada y pruebas automatiza
 **Pregunta del proyecto:** ¿cuántos divorcios habrá el próximo mes en cada uno de los 72
 municipios de Sonora?
 
-> **Estado:** esqueleto funcional y verificado de extremo a extremo (`validate → build → train →
-> predict`). Falta el monitoreo de deriva, el registro con MLflow y la publicación en Medium.
+> **Estado:** pipeline completo verificado de extremo a extremo (`validate → build → train → predict
+> → drift`), imagen Docker construida, pipeline contenedizado ejecutado y servicio desplegado
+> respondiendo en el contenedor. Falta el registro con MLflow y la publicación en Medium.
 
 ---
 
@@ -201,7 +202,7 @@ Variables de entorno: `DIVORCIOS_CONFIG`, `DIVORCIOS_RAW_DIR`, `DIVORCIOS_ARTIFA
 | **Empaquetado** | Imagen única, usuario sin privilegios, healthcheck, dependencias en capas | `Dockerfile`, `compose.yaml` |
 | **Despliegue** | Servicio FastAPI con volumen de artefactos | `docker compose up -d api` |
 | **Monitoreo de deriva** | PSI y KS por variable contra el perfil de entrenamiento; gate por código de salida | `divorcios-drift`, `GET /deriva`, `artifacts/reports/drift.json` |
-| **Pruebas** | 79 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
+| **Pruebas** | 80 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
 | **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico, deriva y build de imagen | `.github/workflows/ci.yml` |
 
 Detalle etapa por etapa, con lo que falta, en [`docs/02-mlops.md`](docs/02-mlops.md).
@@ -238,8 +239,12 @@ distribución. Se excluyen del monitoreo las variables deterministas (`t`, `mes_
 2. `manifest.json` guarda la huella de cada insumo y de cada salida.
 3. `metadata.json` guarda la huella de la configuración (`config_huella`) y el commit de git, así
    que un modelo puede rastrearse hasta los datos y la configuración exactos.
-4. Sin dependencias exóticas en el camino crítico: `pandas` + `numpy` bastan para entrenar.
-5. El lector de configuración funciona incluso sin PyYAML (`src/divorcios/yaml_min.py`), para
+4. **El panel es byte-idéntico entre Windows y Linux.** Se fijan `lineterminator` y
+   `float_format`, y las features de calendario se redondean, porque `sin`/`cos` difieren en el
+   último bit entre MSVC y glibc y eso cambiaba el SHA-256 (y con él el `run_id`). Verificado: el
+   mismo hash `c5a9751c…` en local y en el contenedor.
+5. Sin dependencias exóticas en el camino crítico: `pandas` + `numpy` bastan para entrenar.
+6. El lector de configuración funciona incluso sin PyYAML (`src/divorcios/yaml_min.py`), para
    que el pipeline corra en entornos sin salida a internet.
 
 ## 8. Estructura del repositorio

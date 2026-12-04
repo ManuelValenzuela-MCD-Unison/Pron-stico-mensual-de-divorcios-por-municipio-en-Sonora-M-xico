@@ -24,13 +24,15 @@ dependencies = [
 # Backend de gradient boosting (opcional). El proyecto funciona sin él.
 gbm = ["scikit-learn>=1.5"]
 # Servicio de inferencia.
-api = ["fastapi>=0.115", "uvicorn[standard]>=0.30"]
+# `fastapi` se acota a la versión verificada: la API usa el argumento
+# `telemetry` (0.165+) y las versiones previas no lo aceptan.
+api = ["fastapi>=0.165,<0.166", "uvicorn[standard]>=0.30"]
 # Desarrollo y pruebas.
 dev = ["pytest>=8.2", "ruff>=0.6", "httpx>=0.27"]
 # Todo junto (para `make install` local).
 all = [
   "scikit-learn>=1.5",
-  "fastapi>=0.115",
+  "fastapi>=0.165,<0.166",
   "uvicorn[standard]>=0.30",
   "pytest>=8.2",
   "ruff>=0.6",

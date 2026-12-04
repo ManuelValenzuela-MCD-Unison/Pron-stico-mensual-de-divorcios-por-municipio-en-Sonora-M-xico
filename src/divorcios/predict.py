@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
 
     destino = args.salida or (cfg.reports_dir / "pronostico_siguiente_mes.csv")
     destino.parent.mkdir(parents=True, exist_ok=True)
-    pronostico.to_csv(destino, index=False)
+    pronostico.to_csv(destino, index=False, lineterminator="\n")
 
     print()
     print("=" * 78)

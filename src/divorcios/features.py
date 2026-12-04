@@ -212,8 +212,12 @@ def construir_panel(
     mes = base["periodo"].dt.month.astype(int)
     base["mes"] = mes
     base["anio"] = base["periodo"].dt.year.astype(int)
-    base["mes_sin"] = np.sin(2 * np.pi * mes / 12.0)
-    base["mes_cos"] = np.cos(2 * np.pi * mes / 12.0)
+    # `sin`/`cos` no son bit a bit iguales entre implementaciones de la
+    # librería matemática (MSVC en Windows, glibc en Linux): difieren en el
+    # último bit y eso cambia el SHA-256 del CSV. Redondear a 12 decimales
+    # hace el panel byte-idéntico entre plataformas sin perder precisión útil.
+    base["mes_sin"] = np.round(np.sin(2 * np.pi * mes / 12.0), 12)
+    base["mes_cos"] = np.round(np.cos(2 * np.pi * mes / 12.0), 12)
 
     # Tendencia lineal en meses desde el inicio del panel. Captura el
     # crecimiento sostenido (2021: 5,548 divorcios -> 2024: 6,786) que los
