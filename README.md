@@ -136,6 +136,7 @@ divorcios-validate    # compuerta de calidad (código de salida ≠ 0 si hay err
 divorcios-build       # ingesta -> limpieza -> features
 divorcios-train       # ablación, métricas y registro
 divorcios-predict     # pronóstico del siguiente mes
+divorcios-drift       # monitoreo de deriva contra el entrenamiento
 divorcios-serve       # API en http://localhost:8000/docs
 ```
 
@@ -153,6 +154,7 @@ Sin instalar el paquete: `PYTHONPATH=src python -m divorcios.dataset` (y análog
 curl http://localhost:8000/health
 curl "http://localhost:8000/pronostico?limite=5"
 curl http://localhost:8000/pronostico/26030
+curl http://localhost:8000/deriva
 ```
 
 `POST /predecir` recibe el vector completo de features, así que conviene construirlo desde el
@@ -198,10 +200,37 @@ Variables de entorno: `DIVORCIOS_CONFIG`, `DIVORCIOS_RAW_DIR`, `DIVORCIOS_ARTIFA
 | **Trazabilidad** | Puntero `latest.json`; cada respuesta de la API declara qué `run_id` atendió | `artifacts/models/latest.json`, `/health` |
 | **Empaquetado** | Imagen única, usuario sin privilegios, healthcheck, dependencias en capas | `Dockerfile`, `compose.yaml` |
 | **Despliegue** | Servicio FastAPI con volumen de artefactos | `docker compose up -d api` |
-| **Pruebas** | 60 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
-| **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico y build de imagen | `.github/workflows/ci.yml` |
+| **Monitoreo de deriva** | PSI y KS por variable contra el perfil de entrenamiento; gate por código de salida | `divorcios-drift`, `GET /deriva`, `artifacts/reports/drift.json` |
+| **Pruebas** | 79 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
+| **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico, deriva y build de imagen | `.github/workflows/ci.yml` |
 
 Detalle etapa por etapa, con lo que falta, en [`docs/02-mlops.md`](docs/02-mlops.md).
+
+### Monitoreo de deriva
+
+Al entrenar se guarda un **perfil de referencia** junto al modelo: cortes por cuantiles, proporción
+de filas por intervalo y una submuestra de hasta 200 valores por variable. `divorcios-drift`
+compara los meses recientes contra ese perfil y reporta **PSI** (magnitud del cambio) y **KS**
+(significancia), con veredicto `sin_deriva`, `deriva_moderada` o `deriva_significativa`.
+
+```bash
+divorcios-drift              # últimos 3 meses; sale 1 si la deriva es significativa
+divorcios-drift --meses 6    # ventana más amplia
+```
+
+```
+variable     PSI      KS   p-valor  cambio %  severidad
+y_roll12   0.0283  0.0676   0.7152     +24.2  estable
+mat_roll3  0.0363  0.0700   0.6735      -6.2  estable
+...        16 variables monitoreadas, todas estables
+Veredicto: SIN_DERIVA
+```
+
+**El veredicto depende del PSI, no del p-valor de KS.** Con 2,520 filas de referencia, KS declara
+significativa cualquier diferencia trivial; para decidir si reentrenar importa cuánto se movió la
+distribución. Se excluyen del monitoreo las variables deterministas (`t`, `mes_sin`, `mes_cos`,
+`covid`), que siempre marcarían deriva. El razonamiento completo está en
+[`docs/02-mlops.md`](docs/02-mlops.md) §7.
 
 ### Reproducibilidad
 

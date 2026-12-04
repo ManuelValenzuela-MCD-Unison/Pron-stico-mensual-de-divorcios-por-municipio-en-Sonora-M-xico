@@ -31,7 +31,15 @@ import pandas as pd
 
 import divorcios
 from divorcios.config import Config, load_config
+from divorcios.drift import (
+    ARCHIVO_PERFIL,
+    UMBRAL_PSI_ALERTA,
+    UMBRAL_PSI_ATENCION,
+    calcular_perfil,
+    guardar_perfil,
+)
 from divorcios.features import FEATURES_ESTATICAS
+from divorcios.inference import ARCHIVO_LATEST
 from divorcios.logs import get_logger, setup_logging
 from divorcios.metrics import evaluar, metricas_por_grupo
 from divorcios.models import ModeloBase, crear_modelo, guardar
@@ -39,7 +47,6 @@ from divorcios.models import ModeloBase, crear_modelo, guardar
 log = get_logger(__name__)
 
 ARCHIVO_PANEL = "panel_modelo.csv"
-ARCHIVO_LATEST = "latest.json"
 
 
 # --------------------------------------------------------------------------
@@ -336,13 +343,23 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
     pred_servido = ajustados[servido]["pred"]
 
     metricas_test = evaluar(y_test, pred_servido)
-    metricas_train = evaluar(
-        y_train,
-        modelo_servido.predict(
-            train[variante_servida["features"]].to_numpy(dtype=float),
-            _grupos(train, variante_servida["efectos_fijos"]),
-            _offset(train, variante_servida["offset"]),
-        ),
+    pred_train_servido = modelo_servido.predict(
+        train[variante_servida["features"]].to_numpy(dtype=float),
+        _grupos(train, variante_servida["efectos_fijos"]),
+        _offset(train, variante_servida["offset"]),
+    )
+    metricas_train = evaluar(y_train, pred_train_servido)
+
+    # Perfil de referencia para el monitoreo de deriva: qué distribución vio
+    # el modelo al entrenar. Se guarda junto al modelo.
+    perfil_deriva = calcular_perfil(
+        train,
+        variante_servida["features"],
+        prediccion=pred_train_servido,
+        periodo={
+            "desde": str(train["mes_objetivo"].min()),
+            "hasta": str(train["mes_objetivo"].max()),
+        },
     )
 
     detalle = test.copy()
@@ -412,6 +429,16 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
                 "n": int(len(test)),
             },
         },
+        "deriva": {
+            "perfil": ARCHIVO_PERFIL,
+            "n_filas_referencia": perfil_deriva.n_filas,
+            "n_features": len(perfil_deriva.features),
+            "periodo": perfil_deriva.periodo,
+            "umbrales": {
+                "psi_atencion": UMBRAL_PSI_ATENCION,
+                "psi_alerta": UMBRAL_PSI_ALERTA,
+            },
+        },
         "metricas": {
             "test": metricas_test,
             "train": metricas_train,
@@ -430,6 +457,7 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
     directorio = cfg.models_dir / run_id
     metadatos["run_id"] = run_id
     guardar(modelo_servido, directorio, metadatos)
+    guardar_perfil(perfil_deriva, directorio)
 
     (cfg.models_dir / ARCHIVO_LATEST).write_text(
         json.dumps({"run_id": run_id, "directorio": str(directorio.relative_to(cfg.root))}, indent=2),

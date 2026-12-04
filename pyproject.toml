@@ -42,6 +42,7 @@ divorcios-build = "divorcios.dataset:main"
 divorcios-validate = "divorcios.validate:main"
 divorcios-train = "divorcios.train:main"
 divorcios-predict = "divorcios.predict:main"
+divorcios-drift = "divorcios.drift:main"
 divorcios-serve = "divorcios.api:main"
 
 [tool.setuptools.packages.find]

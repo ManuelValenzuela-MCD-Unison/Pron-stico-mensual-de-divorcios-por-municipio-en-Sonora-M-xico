@@ -96,13 +96,54 @@ el entorno virtual del proyecto y el servicio levantado en local.
 |---|---|---|
 | Healthcheck de servicio | Hecho | `/health` |
 | Exposición de metadatos y métricas del modelo | Hecho | `/modelo` |
-| Verificación de consistencia features/modelo al servir | Hecho | `predict.py` valida columnas y offset |
-| Detección de deriva en las features | Pendiente | Plan: PSI y KS por variable contra la distribución de entrenamiento, en `/deriva` |
+| Verificación de consistencia features/modelo al servir | Hecho | `inference.predecir_dataframe` |
+| Perfil de distribución de referencia guardado al entrenar | Hecho | `deriva_referencia.json` en cada `run_id` |
+| Detección de deriva en las variables de entrada | Hecho | `divorcios-drift`, `GET /deriva` |
+| Detección de deriva en las predicciones | Hecho | bloque `prediccion` del reporte |
+| Compuerta automática por código de salida | Hecho | `divorcios-drift` sale con 1 si hay deriva significativa |
 | Monitoreo de desempeño en producción | Pendiente | Requiere el conteo real del mes siguiente y un job de reconciliación |
-| Alertas | Pendiente | Se conectaría al cálculo de deriva |
+| Alertas | Pendiente | Se conectaría al veredicto del reporte |
 
-Este es el bloque más incompleto y el de mayor peso en una solución real: hoy el sistema es
-*reproducible y desplegable*, pero todavía no *observable*.
+### Cómo funciona
+
+Al entrenar, el pipeline guarda junto al modelo un **perfil de referencia**: los cortes por
+cuantiles de cada variable, la proporción de filas en cada intervalo y una submuestra de hasta 200
+valores. En cada revisión, `divorcios-drift` compara los meses recientes contra ese perfil y
+calcula dos estadísticos:
+
+- **PSI** (*Population Stability Index*), que mide **magnitud** del cambio. Umbrales de uso común:
+  < 0.10 estable, 0.10-0.25 atención, > 0.25 alerta.
+- **KS** de dos muestras, que mide **significancia** y se reporta como contexto.
+
+**El veredicto se basa en el PSI, no en el p-valor de KS.** Con 2,520 filas de referencia, KS
+declara significativa cualquier diferencia trivial; para decidir si hay que reentrenar importa
+cuánto se movió la distribución, no si el movimiento es detectable. KS solo decide cuando no se
+puede construir PSI, que es el caso de las variables constantes en la referencia.
+
+**Se excluyen cuatro variables** del monitoreo porque son deterministas y no observaciones: `t`
+(índice temporal), `mes_sin` y `mes_cos` (dependen de qué meses cubre la ventana) y `covid`
+(bandera de calendario). Incluirlas haría saltar la alerta todos los meses y volvería inútil el
+monitoreo. La decisión está documentada y probada en `tests/test_drift.py`.
+
+### Resultado en este proyecto
+
+Con la ventana octubre-diciembre de 2024 como periodo reciente:
+
+```
+variable     PSI      KS   p-valor  cambio %  severidad
+y_roll12   0.0283  0.0676   0.7152     +24.2  estable
+mat_roll3  0.0363  0.0700   0.6735      -6.2  estable
+...        16 variables monitoreadas, todas estables
+Veredicto: SIN_DERIVA
+```
+
+La lectura es informativa: el nivel de divorcios subió 24 % respecto del entrenamiento, pero sigue
+dentro de la variación histórica. No hay evidencia de cambio de régimen, así que no se justifica
+reentrenar por deriva.
+
+**Lo que sigue pendiente.** El monitoreo hoy cubre las **entradas**; falta el del **desempeño**,
+que requiere esperar a que se publique el conteo real del mes pronosticado y compararlo con la
+predicción. Ese es el siguiente paso natural y cierra el ciclo de MLOps.
 
 ## 8. Reentrenamiento
 
@@ -130,11 +171,11 @@ Este es el bloque más incompleto y el de mayor peso en una solución real: hoy 
 ## Resumen de cobertura
 
 - **Hecho:** ingesta, validación, features, evaluación, registro, empaquetado, despliegue,
-  pruebas, CI y trazabilidad.
+  monitoreo de deriva, pruebas, CI y trazabilidad.
 - **Parcial:** versionado de datos (git en lugar de DVC), reentrenamiento (manual, no
   programado).
-- **Pendiente:** monitoreo de deriva, registro con MLflow, despliegue público y artículo.
+- **Pendiente:** monitoreo de desempeño con el conteo real, registro con MLflow, despliegue
+  público y artículo.
 
-Las tres etapas pendientes son las que separan un prototipo reproducible de un sistema operado, y
-son también las que la rúbrica pide mostrar con evidencias. Su implementación es el siguiente
-hito del proyecto.
+Lo que separa hoy a este proyecto de un sistema operado es el monitoreo del desempeño: saber no
+solo si las entradas cambiaron, sino si el modelo sigue acertando.

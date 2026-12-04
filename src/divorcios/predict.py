@@ -1,57 +1,24 @@
 """Pronóstico del siguiente mes con el modelo registrado.
 
-La API y la CLI comparten este módulo, de modo que el servicio sirve
-exactamente el mismo cálculo que se valida por línea de comandos.
-
-Como el panel guarda la historia observada hasta el último mes disponible,
-la predicción para el mes siguiente se obtiene tomando la última fila con
-features completas de cada municipio.
+La carga del modelo y la preparación de la matriz de entrada viven en
+`inference.py`, compartidas con la API y el monitoreo de deriva.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from divorcios.config import Config, load_config
+from divorcios.inference import cargar_modelo, predecir_dataframe
 from divorcios.logs import get_logger, setup_logging
-from divorcios.models import ModeloBase, cargar
-from divorcios.train import ARCHIVO_LATEST
 
 log = get_logger(__name__)
 
 ARCHIVO_PANEL_COMPLETO = "panel_completo.csv"
-ARCHIVO_MUNICIPIOS = "municipios.csv"
-
-
-def ruta_modelo_latest(cfg: Config) -> Path:
-    """Resuelve el directorio del último modelo entrenado."""
-    puntero = cfg.models_dir / ARCHIVO_LATEST
-    if not puntero.is_file():
-        raise FileNotFoundError(
-            f"No existe {puntero}. Ejecuta primero: divorcios-train"
-        )
-    info = json.loads(puntero.read_text(encoding="utf-8"))
-    directorio = Path(info["directorio"])
-    if not directorio.is_absolute():
-        directorio = (cfg.root / directorio).resolve()
-    if not directorio.is_dir():
-        raise FileNotFoundError(f"El modelo apuntado no existe: {directorio}")
-    return directorio
-
-
-def cargar_modelo(cfg: Config, directorio: Path | None = None) -> tuple[ModeloBase, dict]:
-    ruta = directorio or ruta_modelo_latest(cfg)
-    modelo, meta = cargar(ruta)
-    log.info(
-        "Modelo cargado: %s (run %s)", meta.get("modelo", {}).get("tipo"), meta.get("run_id", ruta.name)
-    )
-    return modelo, meta
 
 
 def _ultima_fila_por_municipio(panel: pd.DataFrame, features: list[str]) -> pd.DataFrame:
@@ -63,9 +30,7 @@ def _ultima_fila_por_municipio(panel: pd.DataFrame, features: list[str]) -> pd.D
     return util.groupby("cve_mun", sort=False, observed=True).tail(1).copy()
 
 
-def pronosticar_siguiente_mes(
-    cfg: Config, modelo: ModeloBase, meta: dict
-) -> pd.DataFrame:
+def pronosticar_siguiente_mes(cfg: Config, modelo, meta: dict) -> pd.DataFrame:
     """Predice el siguiente mes para todos los municipios."""
     ruta = cfg.processed_dir / ARCHIVO_PANEL_COMPLETO
     if not ruta.is_file():
@@ -75,36 +40,19 @@ def pronosticar_siguiente_mes(
     panel["periodo"] = pd.PeriodIndex(panel["periodo"].astype(str), freq="M")
 
     features: list[str] = meta["modelo"]["features"]
-    faltantes = [f for f in features if f not in panel.columns]
-    if faltantes:
-        raise KeyError(f"Faltan features en el panel: {faltantes}")
-
     ultimo = _ultima_fila_por_municipio(panel, features)
     horizonte = int(meta.get("config", {}).get("features", {}).get("horizonte", 1))
-
-    # Con efectos fijos el modelo necesita saber de qué municipio es cada fila.
-    efectos_fijos = bool(meta.get("modelo", {}).get("efectos_fijos", False))
-    grupos = ultimo["cve_mun"].astype(int).to_numpy() if efectos_fijos else None
-
-    # Si el modelo usa un offset, hay que reproducirlo igual que en el ajuste.
-    col_offset = meta.get("modelo", {}).get("offset")
-    if col_offset:
-        if col_offset not in ultimo.columns:
-            raise KeyError(f"Falta la columna de offset en el panel: {col_offset}")
-        offset = np.log(np.clip(ultimo[col_offset].to_numpy(dtype=float), 0.5, None))
-    else:
-        offset = None
 
     resultado = pd.DataFrame(
         {
             "cve_mun": ultimo["cve_mun"].astype(int).to_numpy(),
-            "nombre": ultimo.get("nom_mun", pd.Series(index=ultimo.index, dtype="object")).to_numpy(),
+            "nombre": ultimo.get(
+                "nom_mun", pd.Series(index=ultimo.index, dtype="object")
+            ).to_numpy(),
             "mes_base": ultimo["periodo"].astype(str).to_numpy(),
             "periodo_pronostico": (ultimo["periodo"] + horizonte).astype(str).to_numpy(),
             "divorcios_ultimo_mes": ultimo["y"].to_numpy(),
-            "pronostico": modelo.predict(
-                ultimo[features].to_numpy(dtype=float), grupos, offset
-            ),
+            "pronostico": predecir_dataframe(modelo, meta, ultimo),
         }
     )
     resultado["pronostico"] = resultado["pronostico"].clip(lower=0).round(2)

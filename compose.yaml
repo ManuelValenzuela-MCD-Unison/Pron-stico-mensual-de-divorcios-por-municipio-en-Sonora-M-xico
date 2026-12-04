@@ -37,3 +37,16 @@ services:
       - ./artifacts:/app/artifacts
     environment:
       DIVORCIOS_LOG_LEVEL: ${DIVORCIOS_LOG_LEVEL:-INFO}
+
+  # Monitoreo de deriva: compara los meses recientes contra el entrenamiento.
+  # Sale con código 1 si el veredicto es deriva significativa, de modo que
+  # sirve como disparador de reentrenamiento.
+  monitor:
+    build: .
+    image: divorcios-sonora:local
+    profiles: ["monitoreo"]
+    command: ["divorcios-drift"]
+    volumes:
+      - ./artifacts:/app/artifacts
+    environment:
+      DIVORCIOS_LOG_LEVEL: ${DIVORCIOS_LOG_LEVEL:-INFO}

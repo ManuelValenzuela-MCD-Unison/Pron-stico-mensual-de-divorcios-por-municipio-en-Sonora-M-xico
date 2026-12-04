@@ -40,6 +40,11 @@ jobs:
       - name: Pronosticar el siguiente mes
         run: divorcios-predict
 
+      # Compuerta de deriva: falla si el veredicto es "deriva_significativa".
+      # Es el disparador de reentrenamiento, por eso se ejecuta como paso propio.
+      - name: Monitoreo de deriva
+        run: divorcios-drift
+
       - name: Publicar artefactos del run
         uses: actions/upload-artifact@v4
         with:

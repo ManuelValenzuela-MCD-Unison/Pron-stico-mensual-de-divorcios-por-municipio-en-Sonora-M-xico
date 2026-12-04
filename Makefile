@@ -1,4 +1,4 @@
-.PHONY: help install build validate train predict serve test test-stdlib lint fmt clean docker-build docker-up docker-train docker-down
+.PHONY: help install build validate train predict drift serve test test-stdlib lint fmt clean docker-build docker-up docker-train docker-drift docker-down
 
 PY ?= python
 COMPOSE ?= docker compose
@@ -10,6 +10,7 @@ help:
 	@echo "  validate      Corre las reglas de calidad sobre los datos crudos"
 	@echo "  train         Entrena, evalua y registra el modelo"
 	@echo "  predict       Genera pronosticos con el modelo 'latest'"
+	@echo "  drift         Compara los meses recientes contra el entrenamiento"
 	@echo "  serve         Levanta la API localmente (sin Docker)"
 	@echo "  test          Corre las pruebas con pytest"
 	@echo "  test-stdlib   Corre las pruebas solo con la biblioteca estandar"
@@ -19,6 +20,7 @@ help:
 	@echo "  docker-build  Construye la imagen Docker"
 	@echo "  docker-up     Levanta el servicio de inferencia con compose"
 	@echo "  docker-train  Ejecuta el pipeline completo dentro de Docker"
+	@echo "  docker-drift  Ejecuta el monitoreo de deriva dentro de Docker"
 	@echo "  docker-down   Detiene los servicios"
 
 install:
@@ -35,6 +37,9 @@ train:
 
 predict:
 	$(PY) -m divorcios.predict
+
+drift:
+	$(PY) -m divorcios.drift
 
 serve:
 	$(PY) -m divorcios.api
@@ -63,6 +68,9 @@ docker-up:
 
 docker-train:
 	$(COMPOSE) run --rm trainer
+
+docker-drift:
+	$(COMPOSE) run --rm monitor
 
 docker-down:
 	$(COMPOSE) down

@@ -44,6 +44,15 @@ def crear_app():
         log.info("Cargando modelo y pronóstico inicial...")
         estado["modelo"], estado["meta"] = cargar_modelo(cfg)
         estado["pronostico"] = pronosticar_siguiente_mes(cfg, estado["modelo"], estado["meta"])
+        # El monitoreo de deriva no debe impedir que el servicio arranque: si
+        # falta el perfil de referencia se reporta 503 en /deriva.
+        try:
+            from divorcios.drift import ejecutar as ejecutar_deriva
+
+            estado["deriva"] = ejecutar_deriva(cfg, meses=3, periodo=None)
+        except Exception as exc:  # noqa: BLE001 - se degrada de forma explícita
+            log.warning("Sin monitoreo de deriva disponible: %s", exc)
+            estado["deriva"] = None
         estado["cargado"] = datetime.now(UTC).isoformat()
         log.info("API lista con %d municipios", len(estado["pronostico"]))
         yield
@@ -74,6 +83,21 @@ def crear_app():
         if "modelo" not in estado:
             raise HTTPException(status_code=503, detail="Modelo no cargado")
         return {"status": "ok", "cargado": estado["cargado"], **_cabecera()}
+
+    @app.get("/deriva", tags=["monitoreo"])
+    def deriva() -> dict:
+        """Deriva de los últimos meses contra la distribución de entrenamiento.
+
+        `veredicto` resume la situación: `sin_deriva`, `deriva_moderada` (revisar)
+        o `deriva_significativa` (conviene reentrenar).
+        """
+        reporte = estado.get("deriva")
+        if reporte is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Sin perfil de referencia: reentrena para habilitar el monitoreo.",
+            )
+        return {**reporte, **_cabecera()}
 
     @app.get("/modelo", tags=["diagnóstico"])
     def modelo_info() -> dict:

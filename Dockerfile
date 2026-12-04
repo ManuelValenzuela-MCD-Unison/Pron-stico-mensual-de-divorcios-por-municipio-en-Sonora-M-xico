@@ -1,15 +1,14 @@
 # syntax=docker/dockerfile:1
-"""Imagen única del proyecto.
-
-Construye una imagen con el paquete instalado y los datos crudos dentro, de
-modo que un tercero pueda clonar el repositorio y ejecutar el pipeline sin
-tocar código. Los artefactos se montan como volumen para no hornearlos en la
-imagen.
-
-    docker build -t divorcios-sonora:local .
-    docker compose run --rm trainer
-    docker compose up -d api
-"""
+# Imagen única del proyecto.
+#
+# Construye una imagen con el paquete instalado y los datos crudos dentro, de
+# modo que un tercero pueda clonar el repositorio y ejecutar el pipeline sin
+# tocar código. Los artefactos se montan como volumen para no hornearlos en la
+# imagen.
+#
+#     docker build -t divorcios-sonora:local .
+#     docker compose run --rm trainer
+#     docker compose up -d api
 
 FROM python:3.12-slim AS base
 
