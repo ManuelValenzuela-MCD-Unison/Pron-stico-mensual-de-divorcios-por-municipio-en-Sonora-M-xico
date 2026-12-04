@@ -248,6 +248,13 @@ python -m unittest discover -s tests -t tests   # con la biblioteca estándar
    podría mejorar el 45 % de ceros del objetivo, que hoy se maneja con Poisson.
 6. **Extensión nacional.** La marginación solo tendría señal si se comparan entidades con
    contraste real; en Sonora casi todos los municipios son de marginación muy baja.
+7. **El nivel como offset: se probó y se descartó.** Se implementó una variante con
+   `log(media móvil 12)` como *offset* de coeficiente fijo, que es la forma natural de modelar el
+   nivel en un GLM de Poisson. Con 45 % de ceros en el objetivo el término multiplicativo
+   sobreajusta los municipios pequeños (MAE 52 frente a 2.15). La capacidad quedó implementada y
+   probada en `models.py` (`offset=`) y en `tests/test_models.py`, pero fuera de la ablación por
+   ese resultado. Una binomial negativa o un modelo inflado en ceros es el camino correcto para
+   retomarla.
 
 ## 11. Referencias
 
