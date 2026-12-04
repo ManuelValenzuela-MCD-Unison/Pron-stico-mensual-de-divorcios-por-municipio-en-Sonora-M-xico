@@ -428,6 +428,7 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
     huella_datos = (metadatos["datos"]["panel_sha256"] or "sinpanel")[:8]
     run_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S}-{huella_datos}"
     directorio = cfg.models_dir / run_id
+    metadatos["run_id"] = run_id
     guardar(modelo_servido, directorio, metadatos)
 
     (cfg.models_dir / ARCHIVO_LATEST).write_text(
@@ -462,7 +463,6 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
 
     _imprimir_resumen(tabla, metricas_test, mejora_pct, mejor_baseline["metodo"], coef, run_id, servido,
                       variante_servida["efectos_fijos"])
-    metadatos["run_id"] = run_id
     metadatos["directorio"] = str(directorio)
     return modelo_servido, metadatos
 
