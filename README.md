@@ -141,6 +141,19 @@ divorcios-drift       # monitoreo de deriva contra el entrenamiento
 divorcios-serve       # API en http://localhost:8000/docs
 ```
 
+**Registro opcional en MLflow.** El proyecto ya guarda su propio registro en
+`artifacts/models/<run_id>/metadata.json` y funciona sin dependencias extra. Si quieres comparar
+corridas en la interfaz de MLflow:
+
+```bash
+pip install -e ".[mlflow]"
+divorcios-train --mlflow                 # o tracking.mlflow: true en la configuración
+mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db
+```
+
+Se usa SQLite porque MLflow 3 ya no admite el almacén de archivos. Si MLflow falla, el
+entrenamiento continúa y solo se registra un aviso: el modelo ya está guardado.
+
 > Si `pip` se queda sin salida y no termina, `uv` resuelve lo mismo en segundos:
 >
 > ```bash
@@ -198,11 +211,12 @@ Variables de entorno: `DIVORCIOS_CONFIG`, `DIVORCIOS_RAW_DIR`, `DIVORCIOS_ARTIFA
 | **Ingeniería de variables** | Funciones puras y deterministas, sin fuga temporal | `src/divorcios/features.py`, `tests/test_features.py` |
 | **Experimentación** | Ablación de variantes + 4 baselines + validación con origen móvil | `artifacts/reports/metrics.json` y `metrics.md` |
 | **Registro de modelos** | `run_id` con huella de datos, huella de configuración, commit y versiones | `artifacts/models/<run_id>/metadata.json` |
-| **Trazabilidad** | Puntero `latest.json`; cada respuesta de la API declara qué `run_id` atendió | `artifacts/models/latest.json`, `/health` |
-| **Empaquetado** | Imagen única, usuario sin privilegios, healthcheck, dependencias en capas | `Dockerfile`, `compose.yaml` |
+| **Registro de experimentos** | MLflow opcional con almacén SQLite local: parámetros, métricas y artefactos consultables | `divorcios-train --mlflow`, `artifacts/mlflow.db` |
+| **Trazabilidad** | Puntero `latest.json`; cada respuesta de la API declara qué `run_id` atendió; el commit viaja como argumento de build al contenedor | `artifacts/models/latest.json`, `/health` |
+| **Empaquetado** | Imagen única, usuario sin privilegios, healthcheck y **dependencias fijadas por `lock`** | `Dockerfile`, `compose.yaml`, `requirements.lock.txt` |
 | **Despliegue** | Servicio FastAPI con volumen de artefactos | `docker compose up -d api` |
 | **Monitoreo de deriva** | PSI y KS por variable contra el perfil de entrenamiento; gate por código de salida | `divorcios-drift`, `GET /deriva`, `artifacts/reports/drift.json` |
-| **Pruebas** | 80 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
+| **Pruebas** | 93 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
 | **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico, deriva y build de imagen | `.github/workflows/ci.yml` |
 
 Detalle etapa por etapa, con lo que falta, en [`docs/02-mlops.md`](docs/02-mlops.md).
@@ -243,8 +257,11 @@ distribución. Se excluyen del monitoreo las variables deterministas (`t`, `mes_
    `float_format`, y las features de calendario se redondean, porque `sin`/`cos` difieren en el
    último bit entre MSVC y glibc y eso cambiaba el SHA-256 (y con él el `run_id`). Verificado: el
    mismo hash `c5a9751c…` en local y en el contenedor.
-5. Sin dependencias exóticas en el camino crítico: `pandas` + `numpy` bastan para entrenar.
-6. El lector de configuración funciona incluso sin PyYAML (`src/divorcios/yaml_min.py`), para
+5. **Las dependencias están fijadas por `lock`.** `uv.lock` y `requirements.lock.txt` congelan todo
+   el árbol; el `Dockerfile` instala desde el lock, no desde rangos. Sin esto, una versión
+   transitiva nueva bastó para que la API devolviera 500 solo dentro del contenedor.
+6. Sin dependencias exóticas en el camino crítico: `pandas` + `numpy` bastan para entrenar.
+7. El lector de configuración funciona incluso sin PyYAML (`src/divorcios/yaml_min.py`), para
    que el pipeline corra en entornos sin salida a internet.
 
 ## 8. Estructura del repositorio

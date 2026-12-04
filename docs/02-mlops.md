@@ -56,7 +56,14 @@ construir, y el CI la corre como paso independiente.
 | Desagregado por municipio y por mes | Hecho | `metrics_por_grupo` |
 | Interpretabilidad (razones de incidencia) | Hecho | `coeficientes.csv` |
 | Semilla fija y modelo determinista | Hecho | `project.semilla` |
-| Seguimiento de experimentos con MLflow | Pendiente | Hoy se usa `metrics.json` por corrida |
+| Seguimiento de experimentos con MLflow | Hecho (opcional) | `divorcios-train --mlflow`, `tracking.py` |
+
+MLflow es opcional a propósito: el proyecto ya tiene su propio registro en
+`artifacts/models/<run_id>/metadata.json`, que no necesita dependencias extra. Quien quiera
+comparar corridas en una interfaz activa el extra `[mlflow]`; el almacén es SQLite local
+(`artifacts/mlflow.db`), así que no hace falta levantar un servidor. Se registran 13 parámetros,
+17 métricas, las etiquetas de trazabilidad (commit, huella de configuración, hash del panel) y los
+artefactos del modelo. Si MLflow falla, el entrenamiento continúa: el modelo ya está guardado.
 
 ## 5. Registro y versionado de modelos
 
@@ -68,7 +75,8 @@ construir, y el CI la corre como paso independiente.
 | Persistencia explícita (`.npz` + JSON, sin pickles opacos) | Hecho | `models.guardar` |
 | Puntero al modelo en producción | Hecho | `artifacts/models/latest.json` |
 | Cada respuesta de la API declara qué `run_id` la atendió | Hecho | `/health`, `/pronostico` |
-| Registro consultable con linaje (MLflow Model Registry) | Pendiente | Sustituiría a `latest.json` |
+| El commit llega al contenedor como argumento de build | Hecho | `ARG GIT_COMMIT` en el `Dockerfile`; `metadata.json` → `git.fuente` |
+| Registro consultable con linaje (MLflow) | Hecho (opcional) | `tracking.py`, `artifacts/mlflow.db` |
 
 ## 6. Empaquetado y despliegue
 
@@ -76,6 +84,7 @@ construir, y el CI la corre como paso independiente.
 |---|---|---|
 | `Dockerfile` con usuario sin privilegios | Hecho | `Dockerfile` |
 | Dependencias en capas separadas del código | Hecho | `Dockerfile` |
+| **Dependencias fijadas por lock** (todo el árbol, no solo las directas) | Hecho | `uv.lock`, `requirements.lock.txt` |
 | `compose.yaml` con servicio de inferencia | Hecho | `compose.yaml` |
 | Healthcheck del contenedor | Hecho | `Dockerfile`, `compose.yaml` |
 | Perfil de compose para el pipeline de entrenamiento | Hecho | servicio `trainer` |
@@ -177,7 +186,7 @@ predicción. Ese es el siguiente paso natural y cierra el ciclo de MLOps.
 | Pipeline idempotente que se puede reejecutar completo | Hecho | `docker compose run --rm trainer` |
 | Configuración externa sin tocar código | Hecho | `config/config.yaml` |
 | Detección automática de datos nuevos truncados o incompletos | Hecho | `detectar_ventana` |
-| Disparador automático (por fecha o por deriva) | Pendiente | Plan: cron o GitHub Actions programado ejecutando `trainer` |
+| Disparador automático (por fecha o por deriva) | Parcial | El CI ejecuta la compuerta de deriva; falta una ejecución programada (`schedule:` en el workflow) |
 
 ## 9. Gobernanza y buenas prácticas
 
@@ -195,12 +204,12 @@ predicción. Ese es el siguiente paso natural y cierra el ciclo de MLOps.
 
 ## Resumen de cobertura
 
-- **Hecho:** ingesta, validación, features, evaluación, registro, empaquetado, despliegue,
-  monitoreo de deriva, pruebas, CI y trazabilidad.
-- **Parcial:** versionado de datos (git en lugar de DVC), reentrenamiento (manual, no
-  programado).
-- **Pendiente:** monitoreo de desempeño con el conteo real, registro con MLflow, despliegue
-  público y artículo.
+- **Hecho:** ingesta, validación, features, evaluación, registro (propio y opcionalmente MLflow),
+  empaquetado con dependencias fijadas, despliegue, monitoreo de deriva, pruebas, CI y
+  trazabilidad de punta a punta, incluido el contenedor.
+- **Parcial:** versionado de datos (git en lugar de DVC), reentrenamiento (manual; el CI y la
+  compuerta de deriva marcan cuándo toca, pero no hay disparador programado).
+- **Pendiente:** monitoreo de desempeño con el conteo real, despliegue público y artículo.
 
 Lo que separa hoy a este proyecto de un sistema operado es el monitoreo del desempeño: saber no
 solo si las entradas cambiaron, sino si el modelo sigue acertando.

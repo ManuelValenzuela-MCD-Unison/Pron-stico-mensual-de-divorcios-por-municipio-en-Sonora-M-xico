@@ -19,4 +19,5 @@ tests/
 Thumbs.db
 .DS_Store
 scratch/
+uv.lock
 .tmp/

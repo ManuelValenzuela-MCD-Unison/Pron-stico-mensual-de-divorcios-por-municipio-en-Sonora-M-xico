@@ -3,7 +3,12 @@ name: divorcios-sonora
 services:
   # Servicio de inferencia. Requiere un modelo entrenado en ./artifacts.
   api:
-    build: .
+    build:
+      context: .
+      # Inyecta el commit para que metadata.json conserve la trazabilidad.
+      # Se pasa como GIT_COMMIT=$(git rev-parse HEAD) o desde el CI.
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
     image: divorcios-sonora:local
     command: ["divorcios-serve"]
     ports:
@@ -26,7 +31,10 @@ services:
 
   # Pipeline completo: datos -> modelo -> pronóstico. Se ejecuta bajo demanda.
   trainer:
-    build: .
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
     image: divorcios-sonora:local
     profiles: ["entrenamiento"]
     command:
@@ -42,7 +50,10 @@ services:
   # Sale con código 1 si el veredicto es deriva significativa, de modo que
   # sirve como disparador de reentrenamiento.
   monitor:
-    build: .
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
     image: divorcios-sonora:local
     profiles: ["monitoreo"]
     command: ["divorcios-drift"]

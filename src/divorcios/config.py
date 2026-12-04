@@ -126,6 +126,17 @@ class ApiCfg:
 
 
 @dataclass
+class TrackingCfg:
+    """Registro opcional de corridas en MLflow."""
+
+    mlflow: bool = False
+    experimento: str = "divorcios-sonora"
+    # Vacío = SQLite local en artifacts/mlflow.db. Se puede apuntar a un
+    # servidor, por ejemplo http://mlflow:5000.
+    uri: str = ""
+
+
+@dataclass
 class Config:
     root: Path
     project: ProjectCfg
@@ -136,6 +147,7 @@ class Config:
     split: SplitCfg
     model: ModelCfg
     api: ApiCfg
+    tracking: TrackingCfg
 
     # -- rutas resueltas -------------------------------------------------
     @property
@@ -279,6 +291,7 @@ def load_config(path: str | Path | None = None) -> Config:
         split=_construir(SplitCfg, crudo.get("split") or {}),
         model=_construir(ModelCfg, crudo.get("model") or {}),
         api=_construir(ApiCfg, crudo.get("api") or {}),
+        tracking=_construir(TrackingCfg, crudo.get("tracking") or {}),
     )
     cfg.validar()
     return cfg

@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import sys
 from datetime import UTC, datetime
@@ -43,6 +44,8 @@ from divorcios.inference import ARCHIVO_LATEST
 from divorcios.logs import get_logger, setup_logging
 from divorcios.metrics import evaluar, metricas_por_grupo
 from divorcios.models import ModeloBase, crear_modelo, guardar
+from divorcios.tracking import anotar_metadatos
+from divorcios.tracking import registrar as registrar_en_mlflow
 
 log = get_logger(__name__)
 
@@ -73,9 +76,16 @@ def sha256_archivo(ruta: Path) -> str:
 
 
 def info_git(root: Path) -> dict[str, Any]:
-    """Lee el commit actual sin invocar a git (funciona en contenedores sin git)."""
+    """Lee el commit actual sin invocar a git.
+
+    Dentro del contenedor no hay repositorio, así que el commit llega como
+    argumento de build (``GIT_COMMIT``) y se recoge de la variable de entorno.
+    """
     git_dir = Path(root) / ".git"
     if not git_dir.exists():
+        commit = os.environ.get("DIVORCIOS_GIT_COMMIT", "").strip()
+        if commit:
+            return {"commit": commit, "rama": "imagen", "fuente": "argumento de build"}
         return {}
     try:
         head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
@@ -464,6 +474,18 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
         encoding="utf-8",
     )
 
+    # Registro opcional en MLflow. Un fallo del registro no debe tumbar el
+    # entrenamiento: el modelo ya está guardado y el registro propio sigue
+    # siendo la fuente de verdad.
+    if cfg.tracking.mlflow:
+        try:
+            run_mlflow = registrar_en_mlflow(cfg, metadatos, directorio)
+        except Exception as exc:  # noqa: BLE001 - se degrada de forma explícita
+            log.warning("No se pudo registrar la corrida en MLflow: %s", exc)
+        else:
+            if run_mlflow:
+                anotar_metadatos(directorio, run_mlflow, cfg.tracking.experimento)
+
     reporte = {
         "run_id": run_id,
         "config_huella": metadatos["config_huella"],
@@ -607,10 +629,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Entrena y evalúa el modelo de divorcios.")
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--semilla", type=int, default=None, help="Sobrescribe la semilla")
+    parser.add_argument("--mlflow", action="store_true", help="Registra la corrida en MLflow")
+    parser.add_argument(
+        "--sin-mlflow", action="store_true", help="Desactiva el registro en MLflow"
+    )
     args = parser.parse_args(argv)
 
     setup_logging()
     cfg = load_config(args.config)
+    if args.mlflow:
+        cfg.tracking.mlflow = True
+    if args.sin_mlflow:
+        cfg.tracking.mlflow = False
     try:
         _, meta = entrenar(cfg, semilla=args.semilla)
     except (FileNotFoundError, ValueError, RuntimeError) as exc:

@@ -70,3 +70,15 @@ model:
 api:
   host: 0.0.0.0
   port: 8000
+
+# Registro de corridas en MLflow. Es opcional: el registro propio en
+# artifacts/models/<run_id>/metadata.json funciona sin esta dependencia.
+# Para activarlo instala el extra [mlflow] y pon `mlflow: true`, o usa
+# `divorcios-train --mlflow`.
+# `uri` vacío usa SQLite local en artifacts/mlflow.db (MLflow 3 ya no admite
+# el almacén de archivos). Para verlo:
+#   mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db
+tracking:
+  mlflow: false
+  experimento: divorcios-sonora
+  uri: ""

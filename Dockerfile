@@ -18,13 +18,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     DIVORCIOS_CONFIG=/app/config/config.yaml
 
+# El contenedor no tiene el repositorio git, así que el commit se inyecta aquí
+# para que `metadata.json` conserve la trazabilidad del modelo entrenado.
+ARG GIT_COMMIT=""
+ENV DIVORCIOS_GIT_COMMIT=${GIT_COMMIT}
+
 WORKDIR /app
 
-# 1) Dependencias primero: si solo cambia el código, esta capa se reutiliza.
-COPY pyproject.toml README.md ./
+# 1) Dependencias fijadas por el lock: la construcción no depende de qué
+#    versiones resuelva PyPI ese día. Sin el lock, una versión transitiva nueva
+#    basta para romper la imagen (pasó con opentelemetry-api y la API).
+COPY pyproject.toml requirements.lock.txt README.md ./
 COPY src ./src
 RUN python -m pip install --upgrade pip \
- && python -m pip install ".[gbm,api]"
+ && python -m pip install -r requirements.lock.txt \
+ && python -m pip install --no-deps .
 
 # 2) Configuración y datos crudos.
 COPY config ./config

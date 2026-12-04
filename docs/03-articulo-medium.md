@@ -223,7 +223,10 @@ fechas faltantes).
 **Registro de modelos con linaje.** Cada corrida guarda `metadata.json` con la huella de los datos,
 la huella de la configuración, el commit de git y las versiones de Python, pandas y numpy.
 `latest.json` apunta al modelo en producción, y cada respuesta de la API declara qué `run_id` la
-atendió.
+atendió. El commit viaja al contenedor como argumento de build, así que la trazabilidad no se
+pierde al entrenar dentro de la imagen. Opcionalmente, la corrida se registra también en MLflow
+con almacén SQLite local: parámetros, métricas, etiquetas y artefactos quedan consultables en una
+interfaz, sin necesidad de levantar un servidor.
 
 **Empaquetado y despliegue.** Imagen única con usuario sin privilegios y healthcheck; `compose.yaml`
 con servicios separados para inferencia, entrenamiento y monitoreo. La imagen se construyó, el
@@ -255,8 +258,8 @@ petición devolvía 500** — mientras en mi entorno local funcionaba, porque al
 la 1.45.3.
 
 La API no usa OpenTelemetry, así que desactivé la telemetría nativa de forma explícita y acoté la
-versión de FastAPI a la verificada. La lección de fondo es que **fijar las dependencias directas no
-basta**: hace falta un `lock` de todo el árbol. Ese es el siguiente paso del proyecto, y es la
+versión de FastAPI a la verificada. Pero la lección de fondo es que **fijar las dependencias
+directas no basta**: hace falta un `lock` de todo el árbol. Ese fue el paso siguiente, y es la
 diferencia entre "funciona en mi máquina" y "funciona igual en cualquier máquina".
 
 ## Monitoreo de deriva: PSI, no p-valores

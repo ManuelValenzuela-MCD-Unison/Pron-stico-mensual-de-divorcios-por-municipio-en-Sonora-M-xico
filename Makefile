@@ -61,7 +61,7 @@ clean:
 	find . -name "__pycache__" -type d -prune -exec rm -rf {} +
 
 docker-build:
-	$(COMPOSE) build
+	GIT_COMMIT=$$(git rev-parse HEAD) $(COMPOSE) build
 
 docker-up:
 	$(COMPOSE) up -d api
