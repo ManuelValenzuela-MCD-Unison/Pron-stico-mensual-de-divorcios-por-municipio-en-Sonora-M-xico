@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -144,7 +144,7 @@ def construir(cfg: Config) -> dict:
 
     # 7) Manifiesto y reporte de validación
     manifiesto = {
-        "generado": datetime.now(timezone.utc).isoformat(),
+        "generado": datetime.now(UTC).isoformat(),
         "paquete_version": divorcios.__version__,
         "config_huella": cfg.huella(),
         "entorno": entorno(),

@@ -22,7 +22,7 @@ import hashlib
 import json
 import platform
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -374,7 +374,7 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
     mejora_pct = 100.0 * mejora / mejor_baseline["mae"] if mejor_baseline["mae"] else 0.0
 
     metadatos: dict[str, Any] = {
-        "creado": datetime.now(timezone.utc).isoformat(),
+        "creado": datetime.now(UTC).isoformat(),
         "paquete_version": divorcios.__version__,
         "config_huella": cfg.huella(),
         "config": cfg.to_dict(),
@@ -426,7 +426,7 @@ def entrenar(cfg: Config, semilla: int | None = None) -> tuple[ModeloBase, dict[
     # -- artefactos ------------------------------------------------------
     cfg.crear_directorios()
     huella_datos = (metadatos["datos"]["panel_sha256"] or "sinpanel")[:8]
-    run_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S}-{huella_datos}"
+    run_id = f"{datetime.now(UTC):%Y%m%dT%H%M%S}-{huella_datos}"
     directorio = cfg.models_dir / run_id
     metadatos["run_id"] = run_id
     guardar(modelo_servido, directorio, metadatos)

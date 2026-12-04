@@ -139,6 +139,12 @@ divorcios-predict     # pronóstico del siguiente mes
 divorcios-serve       # API en http://localhost:8000/docs
 ```
 
+> Si `pip` se queda sin salida y no termina, `uv` resuelve lo mismo en segundos:
+>
+> ```bash
+> uv venv .venv && uv pip install --python .venv/Scripts/python.exe -e ".[all]"
+> ```
+
 Sin instalar el paquete: `PYTHONPATH=src python -m divorcios.dataset` (y análogos).
 
 ### API
@@ -149,10 +155,19 @@ curl "http://localhost:8000/pronostico?limite=5"
 curl http://localhost:8000/pronostico/26030
 ```
 
-```bash
-curl -X POST http://localhost:8000/predecir \
-  -H "Content-Type: application/json" \
-  -d '{"cve_mun": 26030}'
+`POST /predecir` recibe el vector completo de features, así que conviene construirlo desde el
+panel en lugar de escribirlo a mano:
+
+```python
+import httpx, pandas as pd
+
+panel = pd.read_csv("artifacts/processed/panel_completo.csv")
+info = httpx.get("http://localhost:8000/modelo").json()
+fila = panel[panel.cve_mun == 26030].dropna(subset=info["features"]).sort_values("periodo").tail(1)
+cuerpo = {f: float(fila[f].iloc[0]) for f in info["features"]}
+cuerpo["cve_mun"] = 26030
+
+print(httpx.post("http://localhost:8000/predecir", json=cuerpo).json())
 ```
 
 La documentación interactiva está en `/docs`.

@@ -48,7 +48,7 @@ class ModeloBase:
 
     def fit(
         self, X, y, nombres: list[str] | None = None, grupos=None, offset=None
-    ) -> "ModeloBase":
+    ) -> ModeloBase:
         raise NotImplementedError
 
     def predict(self, X, grupos=None, offset=None) -> np.ndarray:
@@ -117,7 +117,7 @@ class PoissonGLM(ModeloBase):
     # -- ajuste ----------------------------------------------------------
     def fit(
         self, X, y, nombres: list[str] | None = None, grupos=None, offset=None
-    ) -> "PoissonGLM":
+    ) -> PoissonGLM:
         y = np.asarray(y, dtype=float).ravel()
         X = np.asarray(X, dtype=float)
         if len(X) != len(y):
@@ -281,7 +281,7 @@ class HistGBM(ModeloBase):
             ) from exc
         return HistGradientBoostingRegressor
 
-    def fit(self, X, y, nombres: list[str] | None = None, grupos=None, offset=None) -> "HistGBM":
+    def fit(self, X, y, nombres: list[str] | None = None, grupos=None, offset=None) -> HistGBM:
         if offset is not None:
             raise ValueError("El backend hist_gbm no admite offset; usa poisson_glm.")
         cls = self._clase()

@@ -81,8 +81,14 @@ construir, y el CI la corre como paso independiente.
 | Perfil de compose para el pipeline de entrenamiento | Hecho | servicio `trainer` |
 | Artefactos fuera de la imagen (volumen) | Hecho | `./artifacts:/app/artifacts` |
 | API con documentación interactiva | Hecho | `/docs` (FastAPI automático) |
+| Prueba de humo de los cuatro endpoints con un cliente real | Hecho | `httpx` contra `/health`, `/modelo`, `/pronostico`, `/predecir` |
 | Reproducción por un tercero sin editar código | Hecho | README §5 |
 | Despliegue en un proveedor cloud con URL pública | Pendiente | Requiere cuenta y credenciales |
+
+**Pendiente de verificar:** el `docker build` no se pudo ejecutar porque el motor de Docker no
+estaba en marcha en el equipo de desarrollo. El `Dockerfile` y el `compose.yaml` están escritos y
+revisados, pero la imagen aún no se ha construido. La prueba de humo de la API sí se corrió, con
+el entorno virtual del proyecto y el servicio levantado en local.
 
 ## 7. Monitoreo
 

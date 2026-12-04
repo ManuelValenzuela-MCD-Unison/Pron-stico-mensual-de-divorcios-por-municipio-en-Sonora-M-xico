@@ -16,7 +16,7 @@ import argparse
 import os
 import sys
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from divorcios.config import load_config
@@ -44,7 +44,7 @@ def crear_app():
         log.info("Cargando modelo y pronóstico inicial...")
         estado["modelo"], estado["meta"] = cargar_modelo(cfg)
         estado["pronostico"] = pronosticar_siguiente_mes(cfg, estado["modelo"], estado["meta"])
-        estado["cargado"] = datetime.now(timezone.utc).isoformat()
+        estado["cargado"] = datetime.now(UTC).isoformat()
         log.info("API lista con %d municipios", len(estado["pronostico"]))
         yield
         estado.clear()
