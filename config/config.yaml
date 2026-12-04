@@ -1,0 +1,72 @@
+# Configuración del proyecto.
+# Todos los caminos son relativos a la raíz del repositorio.
+# Se pueden sobreescribir con variables de entorno:
+#   DIVORCIOS_RAW_DIR, DIVORCIOS_ARTIFACTS_DIR, DIVORCIOS_CONFIG
+
+project:
+  nombre: divorcios-sonora
+  semilla: 42
+
+paths:
+  raw_dir: data
+  artifacts_dir: artifacts
+
+data:
+  entidad: Sonora
+  cve_ent: 26
+  n_municipios: 72
+  anio_min: 2015
+  anio_max: 2024
+  # Los archivos de divorcios 2015-2019 están truncados (ver docs/01-datos-y-hallazgos.md).
+  # La ventana se detecta automáticamente. Un año se descarta solo si falla
+  # AMBOS criterios:
+  #   - volumen: menos de `min_cobertura_relativa` respecto del año más completo
+  #   - cobertura: menos de `min_municipios_relativa` de los municipios observados
+  # El criterio de cobertura es el decisivo: 2020 tiene pocos divorcios por el
+  # cierre de juzgados pero sí cubre el estado, así que se conserva.
+  ventana:
+    modo: auto # auto | fijo
+    desde: "2020-01" # solo se usa si modo = fijo
+    hasta: "2024-12" # solo se usa si modo = fijo
+    min_cobertura_relativa: 0.5
+    min_municipios_relativa: 0.7
+    anios_excluidos: [] # exclusión manual, p. ej. [2020]
+
+validation:
+  edad_min: 12 # por debajo de esto se considera error de captura
+  edad_max: 100
+  fallar_en_error: true
+
+features:
+  horizonte: 1 # y(t+h): meses hacia adelante que se pronostican
+  lags: [1, 2, 3, 6, 12]
+  ventanas_roll: [3, 6, 12]
+  meses_calentamiento: 12 # meses iniciales sin historia suficiente para los lags
+  incluir_marginacion: true
+  covid_desde: "2021-01" # fase de recuperación posterior al cierre de juzgados
+  covid_hasta: "2021-12"
+
+split:
+  esquema: rolling # holdout | rolling (rolling agrega validación con origen móvil)
+  test_meses: 12
+
+model:
+  tipo: poisson_glm # poisson_glm | hist_gbm
+  # Variante que se registra y se sirve. Las dos se ajustan siempre y ambas
+  # quedan en la tabla de ablación de metrics.md:
+  #   poisson_glm_ef  intercepto por municipio (absorbe población y marginación)
+  #   poisson_glm     sin efectos fijos, con marginación estimable
+  variante: poisson_glm_ef
+  ridge: 1.0
+  max_iter: 200
+  tol: 1.0e-8
+  hist_gbm:
+    max_iter: 400
+    learning_rate: 0.05
+    max_depth: 6
+    l2_regularization: 1.0
+    min_samples_leaf: 20
+
+api:
+  host: 0.0.0.0
+  port: 8000

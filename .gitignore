@@ -1,0 +1,32 @@
+# Entorno
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Artefactos generados por el pipeline (no se versionan)
+artifacts/
+.tmp/
+
+# Entorno local
+.env
+.env.local
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
+
+# Datos crudos: SÍ se versionan (son datos públicos del INEGI/CONAPO y pesan ~2.5 MB).
+# Solo se excluyen salidas intermedias si alguna vez se escriben aquí.
+data/processed/
+data/interim/
+
+# Scripts de diagnóstico exploratorio (no forman parte del paquete)
+scratch/

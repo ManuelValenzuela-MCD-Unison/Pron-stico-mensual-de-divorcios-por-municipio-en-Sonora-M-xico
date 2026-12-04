@@ -1,0 +1,39 @@
+name: divorcios-sonora
+
+services:
+  # Servicio de inferencia. Requiere un modelo entrenado en ./artifacts.
+  api:
+    build: .
+    image: divorcios-sonora:local
+    command: ["divorcios-serve"]
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./artifacts:/app/artifacts
+    environment:
+      DIVORCIOS_LOG_LEVEL: ${DIVORCIOS_LOG_LEVEL:-INFO}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    restart: unless-stopped
+
+  # Pipeline completo: datos -> modelo -> pronóstico. Se ejecuta bajo demanda.
+  trainer:
+    build: .
+    image: divorcios-sonora:local
+    profiles: ["entrenamiento"]
+    command:
+      - sh
+      - -c
+      - "divorcios-validate && divorcios-build && divorcios-train && divorcios-predict"
+    volumes:
+      - ./artifacts:/app/artifacts
+    environment:
+      DIVORCIOS_LOG_LEVEL: ${DIVORCIOS_LOG_LEVEL:-INFO}

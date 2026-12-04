@@ -1,0 +1,259 @@
+# Pronóstico mensual de divorcios por municipio en Sonora
+
+Pipeline reproducible de ciencia de datos, de la ingesta al servicio de inferencia, con las
+etapas de MLOps explícitas: datos versionados por huella, validación como compuerta, registro
+de modelos, evaluación contra baselines, API contenerizada y pruebas automatizadas.
+
+**Pregunta del proyecto:** ¿cuántos divorcios habrá el próximo mes en cada uno de los 72
+municipios de Sonora?
+
+> **Estado:** esqueleto funcional y verificado de extremo a extremo (`validate → build → train →
+> predict`). Falta el monitoreo de deriva, el registro con MLflow y la publicación en Medium.
+
+---
+
+## 1. El hallazgo que definió el proyecto
+
+La idea inicial era entrenar un modelo que usara los registros de matrimonios y los índices de
+marginación para predecir divorcios. Al auditar los 21 archivos aparecieron tres problemas que
+obligaron a reformular el planteamiento. Están documentados con cifras en
+[`docs/01-datos-y-hallazgos.md`](docs/01-datos-y-hallazgos.md) y resumidos aquí:
+
+| Hallazgo | Evidencia | Consecuencia |
+|---|---|---|
+| **Cinco archivos de divorcios están truncados** | 2015-2019 suman 498 registros (1.9 % de la década); 2024 tiene 6,786 | El panel real es 2020-2024, no 2015-2024 |
+| **El desfase matrimonio → divorcio es de ~16 años** | Duración mediana 15.9 años; solo 1.1 % de los divorcios de 2024 es de matrimonios de 2023 | No se puede predecir un divorcio a partir del matrimonio del mismo año |
+| **La marginación no tiene señal en Sonora** | 50 de 72 municipios son de marginación "Muy bajo"; R² marginal de +0.0016 | Se conserva como covariable de control, no como explicación central |
+| **El volumen es el que manda** | `divorcios ~ matrimonios`: r = 0.975 | Un modelo sin control por municipio solo aprende su tamaño |
+
+El proyecto se reformuló como **pronóstico de panel**: se predice la serie mensual de cada
+municipio con su propia historia, estacionalidad y covariables estructurales.
+
+## 2. Los datos
+
+| Archivo | Contenido | Registros |
+|---|---|---|
+| `Matrimonios 2015-2024.csv` | 10 archivos anuales, municipio, edad y sexo de ambos cónyuges, fecha | 141,513 |
+| `Divorcios 2015-2024.csv` | 10 archivos anuales, municipio, edades, sexo, fecha de matrimonio y de divorcio | 26,835 |
+| `marginacion_2020.csv` | Índice de marginación municipal 2020 (CONAPO), 18 variables | 72 |
+| `Indice-de-Marginacion-municipal-1990-2015(Conapo).xlsx` | Serie 1990-2015, 6 cortes | 14,646 (nacional) |
+
+Fuente: microdatos públicos de matrimonios y divorcios del INEGI, e índices de marginación del
+CONAPO. No contienen datos personales identificables.
+
+Los archivos **no son homogéneos** y el pipeline lo resuelve explícitamente:
+
+- Tres codificaciones distintas: UTF-8 con BOM (2015-2022), UTF-8 sin BOM y cp1252 (2023-2024).
+- Nombres de columna que cambian: `año_registro` vs `anio_registro`, `dia_matrimonio` vs
+  `dia-matrimonio`.
+- Los CSV solo traen el número de municipio (1-72); la clave completa se construye como
+  `26000 + municipio`.
+- La marginación de 2015 viene en escala estandarizada y la de 2020 en escala 0-100, así que el
+  cambio se calcula sobre puntajes z y sobre el grado ordinal.
+
+## 3. Arquitectura del pipeline
+
+```
+data/ (crudo, inmutable)
+   │
+   ├─ ingest.py      clasifica, lee y apila; inventario con SHA-256 por archivo
+   ├─ validate.py    reglas de calidad + detección de años truncados  ──► artifacts/reports/validation.json
+   ├─ clean.py       tipado, claves, fechas derivadas, rangos
+   ├─ features.py    panel municipio × mes, lags, medias móviles, offset temporal
+   │                                                                  ──► artifacts/processed/*.csv
+   ├─ train.py       ablación de variantes, métricas, registro del modelo
+   │                                                                  ──► artifacts/models/<run_id>/
+   ├─ predict.py     pronóstico del siguiente mes                     ──► artifacts/reports/pronostico_*.csv
+   └─ api.py         servicio FastAPI con /health, /modelo, /pronostico, /predecir
+```
+
+### Ingeniería de variables
+
+Rejilla completa de **72 municipios × 120 meses** (2015-01 a 2024-12). Sobre ella:
+
+- **Objetivo:** conteos de divorcios en `t + 1`.
+- **Series truncadas:** los años excluidos se marcan como `NaN`, de modo que sus lags se
+  propagan como nulos en vez de contaminar el entrenamiento.
+- **Lags y medias móviles** de divorcios y matrimonios, desplazados un mes (nunca usan `t`).
+- **Calendario** (seno y coseno del mes) y **tendencia** lineal en meses.
+- **Estructura:** `log` de la población, índice de marginación 2020, grado ordinal, cambio
+  2015→2020 y bandera COVID.
+- **Calentamiento declarado:** los primeros 12 meses de la ventana no entran al modelo.
+
+Resultado: 3,384 filas de modelado sobre 8,640 celdas del panel.
+
+## 4. El modelo
+
+`PoissonGLM`: regresión de Poisson con enlace log, ajustada por IRLS con penalización ridge y
+retroceso de paso, implementada **solo con NumPy**. Se eligió por tres razones: los conteos
+piden una verosimilitud de Poisson, los coeficientes se leen como razones de incidencia y no
+añade dependencias frágiles al contenedor.
+
+Se ajustan **dos variantes** en cada corrida (ablación):
+
+| Variante | Especificación | Para qué sirve |
+|---|---|---|
+| `poisson_glm` | Sin efectos fijos; incluye población y marginación | Es el escenario donde la marginación es estimable |
+| `poisson_glm_ef` | Intercepto por municipio; excluye variables constantes en el tiempo | Es la que se sirve: mejor pronóstico |
+
+### Resultados (prueba: enero a diciembre de 2024, 864 observaciones)
+
+| Método | MAE | RMSE | sMAPE | Sesgo | Devianza Poisson |
+|---|---|---|---|---|---|
+| Media móvil 6 meses | **2.010** | 6.353 | 85.3 | −0.41 | 2.330 |
+| Media móvil 3 meses | 2.113 | 6.870 | 72.0 | −0.35 | 4.102 |
+| **`poisson_glm_ef` (servido)** | 2.150 | 7.511 | 117.5 | −0.51 | **1.420** |
+| Ingenuo (último mes) | 2.580 | 8.751 | 59.9 | −0.23 | 8.448 |
+| `poisson_glm` (sin efectos fijos) | 2.726 | 9.059 | 118.0 | −0.93 | 2.234 |
+| Ingenuo estacional (mismo mes del año previo) | 2.766 | 7.427 | 63.8 | −0.53 | 7.878 |
+
+**Lectura honesta.** El modelo tiene la **mejor devianza de Poisson por un margen amplio**
+(1.42 frente a 2.33 de la mejor media móvil), que es la pérdida correcta para conteos, pero su
+MAE es 7 % peor que el de la media móvil de 6 meses. La razón es que el MAE está dominado por
+Hermosillo y dos o tres municipios grandes, donde una media móvil sigue el nivel muy bien; el
+modelo reparte el error de forma más equilibrada entre municipios. La conclusión no es "el
+modelo gana", sino "el modelo es mejor en la métrica apropiada y peor en la que más pesa el
+municipio más grande". Decidir cuál importa es una decisión de negocio, y queda documentada.
+
+## 5. Uso
+
+### Con Docker (recomendado)
+
+```bash
+docker compose run --rm trainer    # valida, construye, entrena y pronostica
+docker compose up -d api           # levanta el servicio en http://localhost:8000
+```
+
+El pipeline deja todo en `./artifacts`, que está montado como volumen.
+
+### En local
+
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[all]"
+
+divorcios-validate    # compuerta de calidad (código de salida ≠ 0 si hay errores)
+divorcios-build       # ingesta -> limpieza -> features
+divorcios-train       # ablación, métricas y registro
+divorcios-predict     # pronóstico del siguiente mes
+divorcios-serve       # API en http://localhost:8000/docs
+```
+
+Sin instalar el paquete: `PYTHONPATH=src python -m divorcios.dataset` (y análogos).
+
+### API
+
+```bash
+curl http://localhost:8000/health
+curl "http://localhost:8000/pronostico?limite=5"
+curl http://localhost:8000/pronostico/26030
+```
+
+```bash
+curl -X POST http://localhost:8000/predecir \
+  -H "Content-Type: application/json" \
+  -d '{"cve_mun": 26030}'
+```
+
+La documentación interactiva está en `/docs`.
+
+## 6. Configuración
+
+Todo se controla desde [`config/config.yaml`](config/config.yaml); no hay valores mágicos en el
+código. Aspectos relevantes:
+
+- `data.ventana`: reglas de detección de años truncados (`min_cobertura_relativa`,
+  `min_municipios_relativa`) y exclusión manual opcional.
+- `features`: horizonte, lags, ventanas móviles, meses de calentamiento, bandera COVID.
+- `split`: esquema (`holdout` o `rolling`) y meses de prueba.
+- `model.variante`: cuál de las dos variantes se registra y se sirve.
+
+Variables de entorno: `DIVORCIOS_CONFIG`, `DIVORCIOS_RAW_DIR`, `DIVORCIOS_ARTIFACTS_DIR`,
+`DIVORCIOS_LOG_LEVEL`.
+
+## 7. MLOps: qué se implementó y dónde verlo
+
+| Etapa | Implementación | Evidencia en el repositorio |
+|---|---|---|
+| **Versionado de datos** | Inventario con SHA-256 de cada archivo crudo y de cada salida | `artifacts/processed/manifest.json` |
+| **Validación de datos** | 25 reglas de calidad; el comando devuelve código ≠ 0 si hay errores | `divorcios-validate`, `artifacts/reports/validation.json` |
+| **Ingeniería de variables** | Funciones puras y deterministas, sin fuga temporal | `src/divorcios/features.py`, `tests/test_features.py` |
+| **Experimentación** | Ablación de variantes + 4 baselines + validación con origen móvil | `artifacts/reports/metrics.json` y `metrics.md` |
+| **Registro de modelos** | `run_id` con huella de datos, huella de configuración, commit y versiones | `artifacts/models/<run_id>/metadata.json` |
+| **Trazabilidad** | Puntero `latest.json`; cada respuesta de la API declara qué `run_id` atendió | `artifacts/models/latest.json`, `/health` |
+| **Empaquetado** | Imagen única, usuario sin privilegios, healthcheck, dependencias en capas | `Dockerfile`, `compose.yaml` |
+| **Despliegue** | Servicio FastAPI con volumen de artefactos | `docker compose up -d api` |
+| **Pruebas** | 60 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
+| **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico y build de imagen | `.github/workflows/ci.yml` |
+
+Detalle etapa por etapa, con lo que falta, en [`docs/02-mlops.md`](docs/02-mlops.md).
+
+### Reproducibilidad
+
+1. Semilla fija en `project.semilla`; el modelo es determinista.
+2. `manifest.json` guarda la huella de cada insumo y de cada salida.
+3. `metadata.json` guarda la huella de la configuración (`config_huella`) y el commit de git, así
+   que un modelo puede rastrearse hasta los datos y la configuración exactos.
+4. Sin dependencias exóticas en el camino crítico: `pandas` + `numpy` bastan para entrenar.
+5. El lector de configuración funciona incluso sin PyYAML (`src/divorcios/yaml_min.py`), para
+   que el pipeline corra en entornos sin salida a internet.
+
+## 8. Estructura del repositorio
+
+```
+.
+├── config/config.yaml          Configuración única del proyecto
+├── data/                       Datos crudos (INEGI / CONAPO), inmutables
+├── src/divorcios/
+│   ├── config.py               Carga y validación de configuración
+│   ├── readers.py              Lectura robusta (BOM, cp1252, nombres)
+│   ├── ingest.py               Ingesta e inventario con huellas
+│   ├── clean.py                Tipado, llaves, fechas, rangos
+│   ├── validate.py             Reglas de calidad y detección de truncamiento
+│   ├── features.py             Panel mensual y variables del modelo
+│   ├── dataset.py              Orquesta datos -> artifacts (CLI)
+│   ├── models.py               PoissonGLM (NumPy) y HistGBM opcional
+│   ├── metrics.py              MAE, RMSE, sMAPE, sesgo, devianza
+│   ├── train.py                Ablación, métricas y registro
+│   ├── predict.py              Pronóstico del siguiente mes
+│   ├── api.py                  Servicio FastAPI
+│   └── yaml_min.py             Respaldo del lector de YAML
+├── tests/                      60 pruebas unitarias
+├── docs/                       Hallazgos de datos y mapa de MLOps
+├── artifacts/                  Salidas del pipeline (ignorado por git)
+├── Dockerfile
+├── compose.yaml
+├── Makefile
+└── pyproject.toml
+```
+
+## 9. Pruebas
+
+```bash
+pytest -q                                  # si tienes pytest instalado
+python -m unittest discover -s tests -t tests   # con la biblioteca estándar
+```
+
+## 10. Limitaciones y siguientes pasos
+
+1. **Volver a descargar los divorcios de 2015-2019.** Es la mejora de mayor impacto: duplicaría
+   la ventana de entrenamiento. El detector de truncamiento los excluirá automáticamente hasta
+   que lleguen completos.
+2. **Monitoreo de deriva.** Calcular PSI o KS sobre las features del mes en curso contra la
+   distribución de entrenamiento y exponerlo en `/metricas`. Es la etapa de MLOps que falta.
+3. **Registro con MLflow.** Sustituir `latest.json` por un registro con linaje consultable.
+4. **Horizonte múltiple.** Hoy el modelo pronostica 1 mes. Pronosticar 3 o 6 requiere
+   reentrenar por horizonte o alimentar predicciones recursivamente.
+5. **Alternativa de conteos.** Una regresión binomial negativa o un modelo inflado en ceros
+   podría mejorar el 45 % de ceros del objetivo, que hoy se maneja con Poisson.
+6. **Extensión nacional.** La marginación solo tendría señal si se comparan entidades con
+   contraste real; en Sonora casi todos los municipios son de marginación muy baja.
+
+## 11. Referencias
+
+- INEGI, *Estadísticas de matrimonios y divorcios* (microdatos 2015-2024).
+- CONAPO, *Índice de marginación por municipio 1990-2015* y *2020*.
+
+## Licencia
+
+MIT.

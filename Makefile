@@ -1,0 +1,68 @@
+.PHONY: help install build validate train predict serve test test-stdlib lint fmt clean docker-build docker-up docker-train docker-down
+
+PY ?= python
+COMPOSE ?= docker compose
+
+help:
+	@echo "Targets disponibles:"
+	@echo "  install       Instala el paquete en modo editable con extras de desarrollo"
+	@echo "  build         Construye el dataset procesado (ingesta -> limpieza -> features)"
+	@echo "  validate      Corre las reglas de calidad sobre los datos crudos"
+	@echo "  train         Entrena, evalua y registra el modelo"
+	@echo "  predict       Genera pronosticos con el modelo 'latest'"
+	@echo "  serve         Levanta la API localmente (sin Docker)"
+	@echo "  test          Corre las pruebas con pytest"
+	@echo "  test-stdlib   Corre las pruebas solo con la biblioteca estandar"
+	@echo "  lint          Revisa estilo con ruff"
+	@echo "  fmt           Formatea con ruff"
+	@echo "  clean         Borra artefactos generados"
+	@echo "  docker-build  Construye la imagen Docker"
+	@echo "  docker-up     Levanta el servicio de inferencia con compose"
+	@echo "  docker-train  Ejecuta el pipeline completo dentro de Docker"
+	@echo "  docker-down   Detiene los servicios"
+
+install:
+	$(PY) -m pip install -e ".[all]"
+
+build:
+	$(PY) -m divorcios.dataset build
+
+validate:
+	$(PY) -m divorcios.validate
+
+train:
+	$(PY) -m divorcios.train
+
+predict:
+	$(PY) -m divorcios.predict
+
+serve:
+	$(PY) -m divorcios.api
+
+test:
+	$(PY) -m pytest -q
+
+test-stdlib:
+	$(PY) -m unittest discover -s tests -t tests
+
+lint:
+	$(PY) -m ruff check src tests
+
+fmt:
+	$(PY) -m ruff format src tests
+
+clean:
+	rm -rf artifacts .pytest_cache .ruff_cache
+	find . -name "__pycache__" -type d -prune -exec rm -rf {} +
+
+docker-build:
+	$(COMPOSE) build
+
+docker-up:
+	$(COMPOSE) up -d api
+
+docker-train:
+	$(COMPOSE) run --rm trainer
+
+docker-down:
+	$(COMPOSE) down

@@ -1,0 +1,7 @@
+# Normaliza los finales de línea del código para que el repositorio se comporte
+# igual en Windows que en el contenedor Linux.
+* text=auto eol=lf
+
+# Los datos crudos no se tocan: se conservan byte por byte como se descargaron.
+data/* -text
+*.xlsx binary

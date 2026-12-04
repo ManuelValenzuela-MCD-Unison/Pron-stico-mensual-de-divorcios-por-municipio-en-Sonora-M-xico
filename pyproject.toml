@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "divorcios-sonora"
+version = "0.1.0"
+description = "Pronóstico mensual de divorcios por municipio en Sonora: pipeline reproducible con MLOps."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Proyecto final - Ciencia de Datos y sus Metodologías" }]
+keywords = ["divorcios", "sonora", "series-de-tiempo", "mlops", "poisson"]
+
+# Dependencias necesarias para construir el dataset y entrenar el modelo base.
+dependencies = [
+  "pandas>=2.2,<4",
+  "numpy>=1.26,<3",
+  "pyyaml>=6.0",
+  "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+# Backend de gradient boosting (opcional). El proyecto funciona sin él.
+gbm = ["scikit-learn>=1.5"]
+# Servicio de inferencia.
+api = ["fastapi>=0.115", "uvicorn[standard]>=0.30"]
+# Desarrollo y pruebas.
+dev = ["pytest>=8.2", "ruff>=0.6", "httpx>=0.27"]
+# Todo junto (para `make install` local).
+all = [
+  "scikit-learn>=1.5",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pytest>=8.2",
+  "ruff>=0.6",
+  "httpx>=0.27",
+]
+
+[project.scripts]
+divorcios-build = "divorcios.dataset:main"
+divorcios-validate = "divorcios.validate:main"
+divorcios-train = "divorcios.train:main"
+divorcios-predict = "divorcios.predict:main"
+divorcios-serve = "divorcios.api:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+divorcios = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
