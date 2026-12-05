@@ -19,6 +19,9 @@ los artefactos de CI, que caducan.
 | `performance.json` | Monitoreo del desempeño | Pronósticos conciliados contra el conteo real, con el MAE observado frente al de referencia |
 | `pronostico_siguiente_mes.csv` | Despliegue | La salida del modelo en producción: un pronóstico por municipio |
 
+Las respuestas reales del servicio en ejecución están en [`api/`](api/): los ocho endpoints
+consultados, con el estado HTTP y el cuerpo que devolvió cada uno.
+
 ## De qué corrida vienen
 
 La instantánea corresponde a la corrida cuyo `run_id` aparece en `metrics.json` y en

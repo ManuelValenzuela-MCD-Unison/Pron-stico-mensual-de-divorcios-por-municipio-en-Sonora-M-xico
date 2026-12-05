@@ -1,0 +1,6 @@
+{
+  "estado_http": 422,
+  "respuesta": {
+    "detail": "Faltan features: ['y_lag1']"
+  }
+}

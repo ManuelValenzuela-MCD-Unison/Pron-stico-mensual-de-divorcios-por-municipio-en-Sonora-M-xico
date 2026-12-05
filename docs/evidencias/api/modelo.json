@@ -1,0 +1,63 @@
+{
+  "run_id": "20261205T030202-c5a9751c",
+  "tipo": "poisson_glm",
+  "features": [
+    "y_lag1",
+    "y_lag2",
+    "y_lag3",
+    "y_lag6",
+    "y_lag12",
+    "y_roll3",
+    "y_roll6",
+    "y_roll12",
+    "mat_lag1",
+    "mat_lag2",
+    "mat_lag3",
+    "mat_lag6",
+    "mat_lag12",
+    "mat_roll3",
+    "mat_roll6",
+    "mat_roll12",
+    "mes_sin",
+    "mes_cos",
+    "t",
+    "covid"
+  ],
+  "hiperparametros": {
+    "ridge": 1.0,
+    "max_iter": 200,
+    "tol": 1e-08,
+    "efectos_fijos": true
+  },
+  "entrenado": "2026-12-05T03:02:02.398637+00:00",
+  "config_huella": "9a23570ef781cc77",
+  "git": {
+    "commit": "287d0ad310cc13f44c1edd1817a2931d77625c16",
+    "rama": "imagen",
+    "fuente": "argumento de build"
+  },
+  "particion": {
+    "esquema": "rolling",
+    "test_meses": 12,
+    "train": {
+      "desde": "2021-02",
+      "hasta": "2023-12",
+      "n": 2520
+    },
+    "test": {
+      "desde": "2024-01",
+      "hasta": "2024-12",
+      "n": 864
+    }
+  },
+  "metricas_test": {
+    "n": 864,
+    "mae": 2.1498,
+    "rmse": 7.5114,
+    "smape": 117.49,
+    "sesgo": -0.5146,
+    "dev_poisson": 1.4201,
+    "media_real": 7.854,
+    "media_pred": 7.34
+  }
+}
