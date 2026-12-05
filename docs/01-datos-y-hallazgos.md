@@ -1,8 +1,12 @@
 # Datos y hallazgos: por qué el proyecto cambió de forma
 
 Este documento reúne la auditoría de los 21 archivos de `data/` y las decisiones que se
-derivaron de ella. Es la evidencia detrás de la sección 1 del README y el material base para el
-artículo de Medium.
+derivaron de ella.
+
+> **Audiencia: interna del repositorio.** Asume que quien lee tiene el código a la vista, por eso
+> cita módulos y comandos. El texto pensado para publicación es
+> [`03-articulo-medium.md`](03-articulo-medium.md), que es autocontenido y no menciona rutas ni
+> comandos.
 
 **Origen de los datos.** Los registros de matrimonios y divorcios se obtuvieron del **portal de
 datos abiertos del Gobierno del Estado de Sonora**. Los índices de marginación provienen del

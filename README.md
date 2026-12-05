@@ -247,6 +247,12 @@ que una instantánea de los reportes de una corrida real vive en
 [`docs/evidencias/`](docs/evidencias/): validación de datos, ablación y métricas, deriva, desempeño y
 el pronóstico en producción. Se pueden revisar sin ejecutar nada, y `make evidencias` las regenera.
 
+**Textos del proyecto.** [`docs/01-datos-y-hallazgos.md`](docs/01-datos-y-hallazgos.md) y
+[`docs/02-mlops.md`](docs/02-mlops.md) son documentación interna y citan módulos y comandos. El texto
+divulgativo es [`docs/03-articulo-medium.md`](docs/03-articulo-medium.md): está escrito para un lector
+que no tiene el repositorio delante, sin rutas ni comandos. Las notas para publicarlo están en
+[`docs/04-notas-de-publicacion.md`](docs/04-notas-de-publicacion.md).
+
 ### Monitoreo de deriva
 
 Al entrenar se guarda un **perfil de referencia** junto al modelo: cortes por cuantiles, proporción
@@ -357,7 +363,7 @@ evidencia y el nuevo número.
 │   ├── api.py                  Servicio FastAPI
 │   └── yaml_min.py             Respaldo del lector de YAML
 ├── tests/                      105 pruebas unitarias
-├── docs/                       Hallazgos de datos, mapa de MLOps y artículo
+├── docs/                       Hallazgos de datos, mapa de MLOps, artículo y notas de publicación
 │   └── evidencias/             Instantánea versionada de los reportes de una corrida
 ├── artifacts/                  Salidas del pipeline (ignorado por git)
 ├── Dockerfile

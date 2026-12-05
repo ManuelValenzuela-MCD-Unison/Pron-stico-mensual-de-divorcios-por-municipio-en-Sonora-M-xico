@@ -3,6 +3,9 @@
 Qué está implementado, dónde verificarlo y qué falta. Cada fila apunta a un archivo o comando
 concreto del repositorio, no a una intención.
 
+> **Audiencia: interna del repositorio.** Es documentación técnica, no material de publicación. Para
+> el texto divulgativo, ver [`03-articulo-medium.md`](03-articulo-medium.md).
+
 Leyenda: **Hecho** · **Parcial** · **Pendiente**
 
 ---
