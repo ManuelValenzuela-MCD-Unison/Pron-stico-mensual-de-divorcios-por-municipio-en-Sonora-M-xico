@@ -70,10 +70,14 @@ jobs:
         run: docker build --build-arg GIT_COMMIT="${{ github.sha }}" -t divorcios-sonora:ci .
 
       - name: Ejecutar el pipeline dentro del contenedor
-        # `mkdir` explícito: si Docker creara el directorio del volumen, lo
-        # haría como root y el usuario sin privilegios de la imagen (uid 1000)
-        # no podría escribir dentro. En el runner, el directorio pertenece a
-        # ese mismo uid y la escritura funciona.
+        # Sin volumen a propósito. Montar `artifacts/` del runner hace que el
+        # contenedor escriba sobre un directorio cuyo dueño es el usuario del
+        # runner (uid 1001 en los runners de GitHub), no el `appuser` de la
+        # imagen (uid 1000): el primer `divorcios-build` falla por permisos.
+        # Se comprobó aquí: el paso caía en 2 s, antes de ejecutar nada.
+        #
+        # Este job verifica que la imagen funciona, no produce artefactos; los
+        # publica el job `calidad`. `set -x` deja la traza en el log si algo
+        # vuelve a fallar.
         run: |
-          mkdir -p artifacts
-          docker run --rm -v "$PWD/artifacts:/app/artifacts" --entrypoint sh divorcios-sonora:ci -c "divorcios-build && divorcios-train && divorcios-predict && divorcios-drift && divorcios-performance"
+          docker run --rm --entrypoint sh divorcios-sonora:ci -c "set -x; divorcios-build && divorcios-train && divorcios-predict && divorcios-drift && divorcios-performance"
