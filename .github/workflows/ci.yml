@@ -59,6 +59,7 @@ jobs:
             artifacts/reports/
             artifacts/models/
           retention-days: 14
+          if-no-files-found: ignore
 
   imagen:
     runs-on: ubuntu-latest
@@ -69,4 +70,10 @@ jobs:
         run: docker build --build-arg GIT_COMMIT="${{ github.sha }}" -t divorcios-sonora:ci .
 
       - name: Ejecutar el pipeline dentro del contenedor
-        run: docker run --rm -v "$PWD/artifacts:/app/artifacts" --entrypoint sh divorcios-sonora:ci -c "divorcios-build && divorcios-train && divorcios-predict && divorcios-drift && divorcios-performance"
+        # `mkdir` explícito: si Docker creara el directorio del volumen, lo
+        # haría como root y el usuario sin privilegios de la imagen (uid 1000)
+        # no podría escribir dentro. En el runner, el directorio pertenece a
+        # ese mismo uid y la escritura funciona.
+        run: |
+          mkdir -p artifacts
+          docker run --rm -v "$PWD/artifacts:/app/artifacts" --entrypoint sh divorcios-sonora:ci -c "divorcios-build && divorcios-train && divorcios-predict && divorcios-drift && divorcios-performance"

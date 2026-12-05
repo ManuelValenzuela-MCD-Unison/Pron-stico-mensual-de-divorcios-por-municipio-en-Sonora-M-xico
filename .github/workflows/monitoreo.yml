@@ -80,3 +80,4 @@ jobs:
             artifacts/models/
             artifacts/predictions/
           retention-days: 90
+          if-no-files-found: ignore
