@@ -1,4 +1,4 @@
-.PHONY: help install build validate train predict drift performance serve test test-stdlib lint fmt clean docker-build docker-up docker-train docker-drift docker-down
+.PHONY: help install build validate train predict drift performance evidencias serve test test-stdlib lint fmt clean docker-build docker-up docker-train docker-drift docker-down
 
 PY ?= python
 COMPOSE ?= docker compose
@@ -12,6 +12,7 @@ help:
 	@echo "  predict       Genera pronosticos con el modelo 'latest'"
 	@echo "  drift         Compara los meses recientes contra el entrenamiento"
 	@echo "  performance   Contrasta pronosticos guardados contra el conteo real"
+	@echo "  evidencias    Copia los reportes a docs/evidencias para versionarlos"
 	@echo "  serve         Levanta la API localmente (sin Docker)"
 	@echo "  test          Corre las pruebas con pytest"
 	@echo "  test-stdlib   Corre las pruebas solo con la biblioteca estandar"
@@ -44,6 +45,18 @@ drift:
 
 performance:
 	$(PY) -m divorcios.performance
+
+# Copia los reportes de artifacts/reports a docs/evidencias, para que las
+# evidencias queden versionadas y se puedan revisar sin ejecutar el pipeline.
+evidencias:
+	mkdir -p docs/evidencias
+	cp artifacts/reports/validation.json docs/evidencias/
+	cp artifacts/reports/metrics.md docs/evidencias/
+	cp artifacts/reports/metrics.json docs/evidencias/
+	cp artifacts/reports/drift.json docs/evidencias/
+	cp artifacts/reports/performance.json docs/evidencias/
+	cp artifacts/reports/coeficientes.csv docs/evidencias/
+	cp artifacts/reports/pronostico_siguiente_mes.csv docs/evidencias/
 
 serve:
 	$(PY) -m divorcios.api

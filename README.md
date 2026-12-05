@@ -242,6 +242,11 @@ Variables de entorno: `DIVORCIOS_CONFIG`, `DIVORCIOS_RAW_DIR`, `DIVORCIOS_ARTIFA
 
 Detalle etapa por etapa, con lo que falta, en [`docs/02-mlops.md`](docs/02-mlops.md).
 
+**Las evidencias están versionadas.** `artifacts/` es salida del pipeline y está ignorado por git, así
+que una instantánea de los reportes de una corrida real vive en
+[`docs/evidencias/`](docs/evidencias/): validación de datos, ablación y métricas, deriva, desempeño y
+el pronóstico en producción. Se pueden revisar sin ejecutar nada, y `make evidencias` las regenera.
+
 ### Monitoreo de deriva
 
 Al entrenar se guarda un **perfil de referencia** junto al modelo: cortes por cuantiles, proporción
@@ -352,7 +357,8 @@ evidencia y el nuevo número.
 │   ├── api.py                  Servicio FastAPI
 │   └── yaml_min.py             Respaldo del lector de YAML
 ├── tests/                      105 pruebas unitarias
-├── docs/                       Hallazgos de datos y mapa de MLOps
+├── docs/                       Hallazgos de datos, mapa de MLOps y artículo
+│   └── evidencias/             Instantánea versionada de los reportes de una corrida
 ├── artifacts/                  Salidas del pipeline (ignorado por git)
 ├── Dockerfile
 ├── compose.yaml

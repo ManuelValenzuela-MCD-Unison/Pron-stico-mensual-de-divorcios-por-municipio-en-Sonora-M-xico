@@ -1,0 +1,28 @@
+{
+  "generado": "2026-12-05T03:03:18.765197+00:00",
+  "veredicto": "desempeno_en_linea",
+  "n_pronosticos": 216,
+  "n_conciliados": 72,
+  "n_pendientes": 144,
+  "periodos_pendientes": [
+    "2025-01"
+  ],
+  "corridas": [
+    {
+      "run_id": "20261204T192018-c5a9751c",
+      "periodo": "2024-12",
+      "n": 72,
+      "mae": 1.7663,
+      "rmse": 4.0095,
+      "smape": 101.83,
+      "sesgo": -0.1818,
+      "mae_referencia": 2.1498,
+      "desvio_pct": -17.84,
+      "severidad": "en_linea"
+    }
+  ],
+  "umbrales": {
+    "en_linea": 0.2,
+    "atencion": 0.5
+  }
+}

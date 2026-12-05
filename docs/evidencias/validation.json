@@ -1,0 +1,305 @@
+{
+  "ventana": {
+    "anios": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+    ],
+    "desde": "2020-01",
+    "hasta": "2024-12",
+    "excluidos": {
+      "2015": "posible truncamiento: 68 registros (1.0% del máximo) y 17 municipios (25.8% del máximo)",
+      "2016": "posible truncamiento: 77 registros (1.1% del máximo) y 22 municipios (33.3% del máximo)",
+      "2017": "posible truncamiento: 79 registros (1.2% del máximo) y 25 municipios (37.9% del máximo)",
+      "2018": "posible truncamiento: 127 registros (1.9% del máximo) y 27 municipios (40.9% del máximo)",
+      "2019": "posible truncamiento: 147 registros (2.2% del máximo) y 34 municipios (51.5% del máximo)"
+    },
+    "cobertura": [
+      {
+        "anio": 2015,
+        "registros": 68,
+        "municipios": 17
+      },
+      {
+        "anio": 2016,
+        "registros": 77,
+        "municipios": 22
+      },
+      {
+        "anio": 2017,
+        "registros": 79,
+        "municipios": 25
+      },
+      {
+        "anio": 2018,
+        "registros": 127,
+        "municipios": 27
+      },
+      {
+        "anio": 2019,
+        "registros": 147,
+        "municipios": 34
+      },
+      {
+        "anio": 2020,
+        "registros": 1670,
+        "municipios": 58
+      },
+      {
+        "anio": 2021,
+        "registros": 5548,
+        "municipios": 66
+      },
+      {
+        "anio": 2022,
+        "registros": 6064,
+        "municipios": 62
+      },
+      {
+        "anio": 2023,
+        "registros": 6269,
+        "municipios": 65
+      },
+      {
+        "anio": 2024,
+        "registros": 6786,
+        "municipios": 63
+      }
+    ]
+  },
+  "resumen": {
+    "total": 25,
+    "errores": 0,
+    "advertencias": 6,
+    "info": 19
+  },
+  "hallazgos": [
+    {
+      "check": "fecha_matrimonio_ausente",
+      "tabla": "divorcios",
+      "severidad": "advertencia",
+      "afectados": 275,
+      "total": 26835,
+      "pct": 1.02,
+      "detalle": "no se puede calcular la duración del matrimonio"
+    },
+    {
+      "check": "edad_fuera_de_rango",
+      "tabla": "edad_div1",
+      "severidad": "advertencia",
+      "afectados": 38,
+      "total": 26835,
+      "pct": 0.14,
+      "detalle": "rango [12,100]; valores=[0.0, 2.0, 124.0]"
+    },
+    {
+      "check": "edad_fuera_de_rango",
+      "tabla": "edad_div2",
+      "severidad": "advertencia",
+      "afectados": 24,
+      "total": 26835,
+      "pct": 0.09,
+      "detalle": "rango [12,100]; valores=[0.0, 1.0, 2.0]"
+    },
+    {
+      "check": "edad_fuera_de_rango",
+      "tabla": "edad_cty1",
+      "severidad": "advertencia",
+      "afectados": 28,
+      "total": 141513,
+      "pct": 0.02,
+      "detalle": "rango [12,100]; valores=[0.0, 4.0, 103.0, 124.0]"
+    },
+    {
+      "check": "edad_fuera_de_rango",
+      "tabla": "edad_cty2",
+      "severidad": "advertencia",
+      "afectados": 24,
+      "total": 141513,
+      "pct": 0.02,
+      "detalle": "rango [12,100]; valores=[0.0, 3.0, 6.0, 124.0]"
+    },
+    {
+      "check": "duracion_negativa",
+      "tabla": "divorcios",
+      "severidad": "advertencia",
+      "afectados": 2,
+      "total": 26560,
+      "pct": 0.01,
+      "detalle": "el divorcio es anterior al matrimonio; la duración queda nula"
+    },
+    {
+      "check": "registros",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 26835,
+      "total": 26835,
+      "pct": 100.0,
+      "detalle": "filas leídas"
+    },
+    {
+      "check": "anios_disponibles",
+      "tabla": "marginacion_historica",
+      "severidad": "info",
+      "afectados": 144,
+      "total": 144,
+      "pct": 100.0,
+      "detalle": "{np.int64(2010): 72, np.int64(2015): 72}"
+    },
+    {
+      "check": "registros",
+      "tabla": "matrimonios",
+      "severidad": "info",
+      "afectados": 141513,
+      "total": 141513,
+      "pct": 100.0,
+      "detalle": "filas leídas"
+    },
+    {
+      "check": "municipios_en_ventana",
+      "tabla": "panel",
+      "severidad": "info",
+      "afectados": 70,
+      "total": 72,
+      "pct": 97.22,
+      "detalle": "municipios con al menos un divorcio en la ventana"
+    },
+    {
+      "check": "registros_fuera_de_ventana",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 498,
+      "total": 26835,
+      "pct": 1.86,
+      "detalle": "años excluidos: [2015, 2016, 2017, 2018, 2019]"
+    },
+    {
+      "check": "duplicados_exactos",
+      "tabla": "matrimonios",
+      "severidad": "info",
+      "afectados": 2520,
+      "total": 141513,
+      "pct": 1.78,
+      "detalle": "se conservan: el conteo de eventos no tiene llave de registro"
+    },
+    {
+      "check": "edad_div1_ausente",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 385,
+      "total": 26835,
+      "pct": 1.43,
+      "detalle": ""
+    },
+    {
+      "check": "duracion_desconocida",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 275,
+      "total": 26835,
+      "pct": 1.02,
+      "detalle": "divorcios sin fecha de matrimonio registrada"
+    },
+    {
+      "check": "edad_cty1_ausente",
+      "tabla": "matrimonios",
+      "severidad": "info",
+      "afectados": 482,
+      "total": 141513,
+      "pct": 0.34,
+      "detalle": ""
+    },
+    {
+      "check": "duplicados_exactos",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 32,
+      "total": 26835,
+      "pct": 0.12,
+      "detalle": "se conservan: el conteo de eventos no tiene llave de registro"
+    },
+    {
+      "check": "duracion_negativa",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 26835,
+      "pct": 0.0,
+      "detalle": "divorcio antes del matrimonio"
+    },
+    {
+      "check": "fecha_divorcio_ausente",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 26835,
+      "pct": 0.0,
+      "detalle": "no se puede ubicar en el panel"
+    },
+    {
+      "check": "municipio_ausente",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 26835,
+      "pct": 0.0,
+      "detalle": "municipio vacío o fuera de 1..999"
+    },
+    {
+      "check": "municipio_sin_marginacion",
+      "tabla": "divorcios",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 26835,
+      "pct": 0.0,
+      "detalle": "municipio del divorcio sin fila en el índice de marginación"
+    },
+    {
+      "check": "im_2020_ausente",
+      "tabla": "marginacion",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 72,
+      "pct": 0.0,
+      "detalle": ""
+    },
+    {
+      "check": "pob_tot_ausente",
+      "tabla": "marginacion",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 72,
+      "pct": 0.0,
+      "detalle": ""
+    },
+    {
+      "check": "pob_tot_no_positiva",
+      "tabla": "marginacion",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 72,
+      "pct": 0.0,
+      "detalle": ""
+    },
+    {
+      "check": "anio_fuera_de_rango",
+      "tabla": "matrimonios",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 141513,
+      "pct": 0.0,
+      "detalle": "fuera de 2015-2024"
+    },
+    {
+      "check": "municipio_ausente",
+      "tabla": "matrimonios",
+      "severidad": "info",
+      "afectados": 0,
+      "total": 141513,
+      "pct": 0.0,
+      "detalle": "municipio vacío o fuera de 1..999"
+    }
+  ]
+}

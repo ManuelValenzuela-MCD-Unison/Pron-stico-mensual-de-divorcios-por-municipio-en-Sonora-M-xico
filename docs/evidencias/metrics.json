@@ -1,0 +1,381 @@
+{
+  "run_id": "20261205T030202-c5a9751c",
+  "config_huella": "9a23570ef781cc77",
+  "particion": {
+    "esquema": "rolling",
+    "test_meses": 12,
+    "train": {
+      "desde": "2021-02",
+      "hasta": "2023-12",
+      "n": 2520
+    },
+    "test": {
+      "desde": "2024-01",
+      "hasta": "2024-12",
+      "n": 864
+    }
+  },
+  "metricas": {
+    "test": {
+      "n": 864,
+      "mae": 2.1498,
+      "rmse": 7.5114,
+      "smape": 117.49,
+      "sesgo": -0.5146,
+      "dev_poisson": 1.4201,
+      "media_real": 7.854,
+      "media_pred": 7.34
+    },
+    "train": {
+      "n": 2520,
+      "mae": 1.6296,
+      "rmse": 3.7678,
+      "smape": 117.22,
+      "sesgo": 0.0,
+      "dev_poisson": 1.0972,
+      "media_real": 7.015,
+      "media_pred": 7.015
+    },
+    "ablacion": [
+      {
+        "metodo": "media_movil_6",
+        "n": 864,
+        "mae": 2.0095,
+        "rmse": 6.353,
+        "smape": 85.33,
+        "sesgo": -0.4149,
+        "dev_poisson": 2.3296,
+        "media_real": 7.854,
+        "media_pred": 7.439
+      },
+      {
+        "metodo": "media_movil_3",
+        "n": 864,
+        "mae": 2.1134,
+        "rmse": 6.8699,
+        "smape": 71.95,
+        "sesgo": -0.3519,
+        "dev_poisson": 4.1019,
+        "media_real": 7.854,
+        "media_pred": 7.502
+      },
+      {
+        "metodo": "modelo_poisson_glm_ef",
+        "n": 864,
+        "mae": 2.1498,
+        "rmse": 7.5114,
+        "smape": 117.49,
+        "sesgo": -0.5146,
+        "dev_poisson": 1.4201,
+        "media_real": 7.854,
+        "media_pred": 7.34
+      },
+      {
+        "metodo": "ingenuo_ultimo_mes",
+        "n": 864,
+        "mae": 2.5799,
+        "rmse": 8.7513,
+        "smape": 59.93,
+        "sesgo": -0.2326,
+        "dev_poisson": 8.4482,
+        "media_real": 7.854,
+        "media_pred": 7.622
+      },
+      {
+        "metodo": "modelo_poisson_glm",
+        "n": 864,
+        "mae": 2.726,
+        "rmse": 9.0589,
+        "smape": 118.0,
+        "sesgo": -0.9304,
+        "dev_poisson": 2.2344,
+        "media_real": 7.854,
+        "media_pred": 6.924
+      },
+      {
+        "metodo": "ingenuo_estacional",
+        "n": 864,
+        "mae": 2.7662,
+        "rmse": 7.4265,
+        "smape": 63.75,
+        "sesgo": -0.5278,
+        "dev_poisson": 7.8778,
+        "media_real": 7.854,
+        "media_pred": 7.326
+      }
+    ],
+    "mejor_baseline": "media_movil_6",
+    "mejora_mae": -0.1403,
+    "mejora_mae_pct": -6.98,
+    "validacion_rodante": [
+      {
+        "fold": 1,
+        "desde": "2023-01",
+        "hasta": "2023-12",
+        "n_train": 1656,
+        "n_test": 864,
+        "mae_modelo": 2.2006,
+        "mae_baseline": 2.1688,
+        "smape_modelo": 119.39,
+        "smape_baseline": 88.99
+      },
+      {
+        "fold": 2,
+        "desde": "2022-01",
+        "hasta": "2022-12",
+        "n_train": 792,
+        "n_test": 864,
+        "mae_modelo": 5.1216,
+        "mae_baseline": 1.7741,
+        "smape_modelo": 120.29,
+        "smape_baseline": 87.03
+      }
+    ]
+  },
+  "por_municipio_top": [
+    {
+      "cve_mun": 26030,
+      "n": 12,
+      "mae": 45.4101,
+      "rmse": 57.5562,
+      "smape": 28.56,
+      "sesgo": -34.83,
+      "dev_poisson": 21.3479,
+      "media_real": 167.25,
+      "media_pred": 132.42
+    },
+    {
+      "cve_mun": 26018,
+      "n": 12,
+      "mae": 14.0349,
+      "rmse": 17.2439,
+      "smape": 17.34,
+      "sesgo": -5.4762,
+      "dev_poisson": 3.6971,
+      "media_real": 83.5,
+      "media_pred": 78.024
+    },
+    {
+      "cve_mun": 26029,
+      "n": 12,
+      "mae": 7.8767,
+      "rmse": 8.8769,
+      "smape": 21.13,
+      "sesgo": -3.6789,
+      "dev_poisson": 2.1761,
+      "media_real": 40.667,
+      "media_pred": 36.988
+    },
+    {
+      "cve_mun": 26042,
+      "n": 12,
+      "mae": 5.813,
+      "rmse": 6.5021,
+      "smape": 17.79,
+      "sesgo": -1.6303,
+      "dev_poisson": 1.2989,
+      "media_real": 33.333,
+      "media_pred": 31.703
+    },
+    {
+      "cve_mun": 26055,
+      "n": 12,
+      "mae": 5.5852,
+      "rmse": 8.6096,
+      "smape": 10.02,
+      "sesgo": -1.1394,
+      "dev_poisson": 1.3485,
+      "media_real": 56.25,
+      "media_pred": 55.111
+    },
+    {
+      "cve_mun": 26043,
+      "n": 12,
+      "mae": 4.8426,
+      "rmse": 6.1442,
+      "smape": 15.18,
+      "sesgo": 4.315,
+      "dev_poisson": 1.1534,
+      "media_real": 31.333,
+      "media_pred": 35.648
+    },
+    {
+      "cve_mun": 26002,
+      "n": 12,
+      "mae": 3.7521,
+      "rmse": 4.8752,
+      "smape": 25.13,
+      "sesgo": -3.4428,
+      "dev_poisson": 1.6748,
+      "media_real": 15.333,
+      "media_pred": 11.891
+    },
+    {
+      "cve_mun": 26035,
+      "n": 12,
+      "mae": 3.542,
+      "rmse": 4.801,
+      "smape": 30.94,
+      "sesgo": -1.8306,
+      "dev_poisson": 1.9625,
+      "media_real": 11.333,
+      "media_pred": 9.503
+    },
+    {
+      "cve_mun": 26071,
+      "n": 12,
+      "mae": 3.4707,
+      "rmse": 3.6991,
+      "smape": 121.45,
+      "sesgo": 1.2664,
+      "dev_poisson": 4.6778,
+      "media_real": 2.75,
+      "media_pred": 4.016
+    },
+    {
+      "cve_mun": 26047,
+      "n": 12,
+      "mae": 3.1193,
+      "rmse": 3.4023,
+      "smape": 65.72,
+      "sesgo": 1.7953,
+      "dev_poisson": 2.3631,
+      "media_real": 4.417,
+      "media_pred": 6.212
+    }
+  ],
+  "por_mes": [
+    {
+      "mes_txt": "2024-10",
+      "n": 72,
+      "mae": 3.2062,
+      "rmse": 15.867,
+      "smape": 107.2,
+      "sesgo": -2.5509,
+      "dev_poisson": 2.2226,
+      "media_real": 9.681,
+      "media_pred": 7.13
+    },
+    {
+      "mes_txt": "2024-11",
+      "n": 72,
+      "mae": 3.0805,
+      "rmse": 12.5736,
+      "smape": 124.88,
+      "sesgo": -1.8302,
+      "dev_poisson": 2.1507,
+      "media_real": 8.694,
+      "media_pred": 6.864
+    },
+    {
+      "mes_txt": "2024-07",
+      "n": 72,
+      "mae": 2.2836,
+      "rmse": 5.5299,
+      "smape": 121.37,
+      "sesgo": 0.9587,
+      "dev_poisson": 1.4393,
+      "media_real": 6.028,
+      "media_pred": 6.986
+    },
+    {
+      "mes_txt": "2024-09",
+      "n": 72,
+      "mae": 2.1814,
+      "rmse": 7.7655,
+      "smape": 121.01,
+      "sesgo": -0.5828,
+      "dev_poisson": 1.3148,
+      "media_real": 7.847,
+      "media_pred": 7.264
+    },
+    {
+      "mes_txt": "2024-01",
+      "n": 72,
+      "mae": 2.0995,
+      "rmse": 5.0377,
+      "smape": 114.08,
+      "sesgo": -0.6962,
+      "dev_poisson": 1.5067,
+      "media_real": 7.931,
+      "media_pred": 7.234
+    },
+    {
+      "mes_txt": "2024-04",
+      "n": 72,
+      "mae": 2.0202,
+      "rmse": 5.6082,
+      "smape": 113.61,
+      "sesgo": -0.789,
+      "dev_poisson": 1.4425,
+      "media_real": 8.264,
+      "media_pred": 7.475
+    },
+    {
+      "mes_txt": "2024-05",
+      "n": 72,
+      "mae": 1.9742,
+      "rmse": 4.6163,
+      "smape": 122.46,
+      "sesgo": 0.1965,
+      "dev_poisson": 1.1993,
+      "media_real": 8.361,
+      "media_pred": 8.558
+    },
+    {
+      "mes_txt": "2024-02",
+      "n": 72,
+      "mae": 1.8498,
+      "rmse": 6.4587,
+      "smape": 119.64,
+      "sesgo": -0.8687,
+      "dev_poisson": 1.2691,
+      "media_real": 7.681,
+      "media_pred": 6.812
+    },
+    {
+      "mes_txt": "2024-06",
+      "n": 72,
+      "mae": 1.7982,
+      "rmse": 4.0432,
+      "smape": 115.07,
+      "sesgo": -0.1434,
+      "dev_poisson": 1.152,
+      "media_real": 7.875,
+      "media_pred": 7.732
+    },
+    {
+      "mes_txt": "2024-03",
+      "n": 72,
+      "mae": 1.7934,
+      "rmse": 3.3989,
+      "smape": 120.05,
+      "sesgo": 0.3787,
+      "dev_poisson": 1.2051,
+      "media_real": 7.458,
+      "media_pred": 7.837
+    },
+    {
+      "mes_txt": "2024-12",
+      "n": 72,
+      "mae": 1.766,
+      "rmse": 4.0096,
+      "smape": 109.84,
+      "sesgo": -0.1814,
+      "dev_poisson": 1.0816,
+      "media_real": 6.681,
+      "media_pred": 6.499
+    },
+    {
+      "mes_txt": "2024-08",
+      "n": 72,
+      "mae": 1.7451,
+      "rmse": 3.5338,
+      "smape": 120.67,
+      "sesgo": -0.067,
+      "dev_poisson": 1.0575,
+      "media_real": 7.75,
+      "media_pred": 7.683
+    }
+  ]
+}

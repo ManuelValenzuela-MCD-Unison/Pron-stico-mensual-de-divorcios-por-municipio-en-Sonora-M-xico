@@ -1,0 +1,211 @@
+{
+  "generado": "2026-12-05T03:03:18.142688+00:00",
+  "periodo_actual": "2024-12",
+  "periodo_referencia": {
+    "desde": "2021-02",
+    "hasta": "2023-12"
+  },
+  "n_actual": 216,
+  "n_referencia": 2520,
+  "veredicto": "sin_deriva",
+  "resumen": {
+    "estable": 16,
+    "atencion": 0,
+    "alerta": 0
+  },
+  "umbrales": {
+    "psi_atencion": 0.1,
+    "psi_alerta": 0.25,
+    "ks_atencion": 0.05,
+    "ks_alerta": 0.01,
+    "nulls_alerta": 0.05
+  },
+  "features": [
+    {
+      "feature": "mat_roll3",
+      "psi": 0.0363,
+      "ks": 0.07,
+      "p_valor": 0.67354,
+      "severidad": "estable",
+      "media_referencia": 16.4517,
+      "media_actual": 15.4321,
+      "cambio_pct": -6.2,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_roll12",
+      "psi": 0.0283,
+      "ks": 0.0676,
+      "p_valor": 0.71516,
+      "severidad": "estable",
+      "media_referencia": 6.1136,
+      "media_actual": 7.5937,
+      "cambio_pct": 24.21,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "mat_lag12",
+      "psi": 0.0245,
+      "ks": 0.0722,
+      "p_valor": 0.63487,
+      "severidad": "estable",
+      "media_referencia": 14.8702,
+      "media_actual": 18.4861,
+      "cambio_pct": 24.32,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_roll6",
+      "psi": 0.0242,
+      "ks": 0.0372,
+      "p_valor": 0.99847,
+      "severidad": "estable",
+      "media_referencia": 6.6481,
+      "media_actual": 7.8634,
+      "cambio_pct": 18.28,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "mat_roll6",
+      "psi": 0.0222,
+      "ks": 0.0828,
+      "p_valor": 0.4587,
+      "severidad": "estable",
+      "media_referencia": 16.388,
+      "media_actual": 14.7778,
+      "cambio_pct": -9.83,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "mat_lag2",
+      "psi": 0.02,
+      "ks": 0.0517,
+      "p_valor": 0.93862,
+      "severidad": "estable",
+      "media_referencia": 16.4091,
+      "media_actual": 15.4306,
+      "cambio_pct": -5.96,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_lag12",
+      "psi": 0.0169,
+      "ks": 0.0867,
+      "p_valor": 0.40035,
+      "severidad": "estable",
+      "media_referencia": 5.0984,
+      "media_actual": 6.6574,
+      "cambio_pct": 30.58,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "mat_lag3",
+      "psi": 0.014,
+      "ks": 0.0702,
+      "p_valor": 0.67032,
+      "severidad": "estable",
+      "media_referencia": 16.4683,
+      "media_actual": 12.7222,
+      "cambio_pct": -22.75,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_lag6",
+      "psi": 0.0118,
+      "ks": 0.033,
+      "p_valor": 0.99983,
+      "severidad": "estable",
+      "media_referencia": 6.2992,
+      "media_actual": 8.1667,
+      "cambio_pct": 29.65,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "mat_lag1",
+      "psi": 0.0102,
+      "ks": 0.0331,
+      "p_valor": 0.99981,
+      "severidad": "estable",
+      "media_referencia": 16.4778,
+      "media_actual": 18.1435,
+      "cambio_pct": 10.11,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "mat_roll12",
+      "psi": 0.0094,
+      "ks": 0.0663,
+      "p_valor": 0.73725,
+      "severidad": "estable",
+      "media_referencia": 15.6893,
+      "media_actual": 15.3843,
+      "cambio_pct": -1.94,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_roll3",
+      "psi": 0.0069,
+      "ks": 0.0237,
+      "p_valor": 1.0,
+      "severidad": "estable",
+      "media_referencia": 6.7989,
+      "media_actual": 8.125,
+      "cambio_pct": 19.5,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_lag3",
+      "psi": 0.0038,
+      "ks": 0.0215,
+      "p_valor": 1.0,
+      "severidad": "estable",
+      "media_referencia": 6.7329,
+      "media_actual": 7.2083,
+      "cambio_pct": 7.06,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "mat_lag6",
+      "psi": 0.0033,
+      "ks": 0.0365,
+      "p_valor": 0.99889,
+      "severidad": "estable",
+      "media_referencia": 16.1548,
+      "media_actual": 15.8519,
+      "cambio_pct": -1.88,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_lag1",
+      "psi": 0.0003,
+      "ks": 0.0178,
+      "p_valor": 1.0,
+      "severidad": "estable",
+      "media_referencia": 6.8687,
+      "media_actual": 8.7407,
+      "cambio_pct": 27.26,
+      "pct_nulos": 0.0
+    },
+    {
+      "feature": "y_lag2",
+      "psi": 0.0003,
+      "ks": 0.0137,
+      "p_valor": 1.0,
+      "severidad": "estable",
+      "media_referencia": 6.7952,
+      "media_actual": 8.4259,
+      "cambio_pct": 24.0,
+      "pct_nulos": 0.0
+    }
+  ],
+  "prediccion": {
+    "media_referencia": 7.015,
+    "media_actual": 6.783,
+    "cambio_pct": -3.32,
+    "severidad": "estable"
+  },
+  "modelo": {
+    "run_id": "20261205T030202-c5a9751c",
+    "tipo": "poisson_glm"
+  }
+}
