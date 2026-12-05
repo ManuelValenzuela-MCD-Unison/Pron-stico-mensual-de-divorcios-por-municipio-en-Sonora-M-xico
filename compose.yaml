@@ -59,7 +59,9 @@ services:
     command:
       - sh
       - -c
-      - "divorcios-drift; d=$?; divorcios-performance; p=$?; [ $d -ne 0 ] && exit $d; exit $p"
+      # Los `$$` son necesarios: Compose interpola `$var` al leer el archivo,
+      # así que sin escaparlos las variables del shell llegarían vacías.
+      - "divorcios-drift; d=$$?; divorcios-performance; p=$$?; [ $$d -ne 0 ] && exit $$d; exit $$p"
     volumes:
       - ./artifacts:/app/artifacts
     environment:
