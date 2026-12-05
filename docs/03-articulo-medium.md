@@ -13,9 +13,9 @@ municipal de 2015 y 2020. La idea parecía natural: **entrenar un modelo que usa
 la marginación para predecir divorcios**. Dos variables con sentido sociológico, diez años de
 historia, setenta y dos municipios.
 
-Pasar tres días auditando los datos antes de escribir el primer modelo fue la decisión más
-rentable del proyecto. Los datos desmintieron la hipótesis tres veces, por tres razones distintas,
-y cada una obligó a reformular el planteamiento.
+Auditar los datos a fondo antes de escribir el primer modelo fue la decisión más rentable del
+proyecto. Los datos desmintieron la hipótesis tres veces, por tres razones distintas, y cada una
+obligó a reformular el planteamiento.
 
 Este artículo cuenta ese recorrido completo: qué encontré, cómo reformulé el problema, qué modelo
 construí, cómo lo desplegué y —lo más importante— cómo sé si sigue funcionando.
@@ -360,7 +360,7 @@ manifiesto con huellas, métricas desagregadas, ablación y predicciones de prue
 En unos años, además, el portal publicará periodos que hoy no están. Cuando eso pase, el mismo
 comando que hoy entrena con cinco años entrenará con más. Esa es, para mí, la forma más honesta de
 cerrar un proyecto sobre datos que llegaron incompletos: dejar el método listo para que alguien
-—quizá el mismo autor, quizá otro— llegue con mejores datos y lo supere.
+—quizá yo en unos años, quizá otra persona— llegue con mejores datos y lo supere.
 
 ## Lecciones
 
