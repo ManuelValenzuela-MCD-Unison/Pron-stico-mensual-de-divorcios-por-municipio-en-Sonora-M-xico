@@ -7,10 +7,10 @@ de modelos, evaluación contra baselines, API contenerizada y pruebas automatiza
 **Pregunta del proyecto:** ¿cuántos divorcios habrá el próximo mes en cada uno de los 72
 municipios de Sonora?
 
-> **Estado:** ciclo completo verificado de extremo a extremo (`validate → build → train → predict
-> → drift → performance`), con registro opcional en MLflow, imagen Docker construida, pipeline
-> contenedizado ejecutado y servicio desplegado respondiendo en el contenedor. Falta únicamente la
-> publicación en Medium.
+> **Estado:** proyecto completo. Ciclo verificado de extremo a extremo (`validate → build → train →
+> predict → drift → performance`), con registro opcional en MLflow, imagen Docker construida, pipeline
+> contenedizado ejecutado, servicio desplegado respondiendo en el contenedor y **artículo publicado en
+> Medium**.
 
 ---
 
@@ -407,6 +407,8 @@ python -m unittest discover -s tests -t tests   # con la biblioteca estándar
 
 ## 11. Referencias
 
+- **Artículo publicado en Medium:**
+  [Pronóstico mensual de divorcios en el estado de Sonora, México](https://medium.com/@a219222937/pronostico-mensual-de-divorcios-en-el-estado-de-sonora-méxico-c29e8ff34fee)
 - **Repositorio:**
   [github.com/ManuelValenzuela-MCD-Unison/Pron-stico-mensual-de-divorcios-por-municipio-en-Sonora-M-xico](https://github.com/ManuelValenzuela-MCD-Unison/Pron-stico-mensual-de-divorcios-por-municipio-en-Sonora-M-xico)
 - Gobierno del Estado de Sonora, *portal de datos abiertos*: registros de matrimonios y divorcios

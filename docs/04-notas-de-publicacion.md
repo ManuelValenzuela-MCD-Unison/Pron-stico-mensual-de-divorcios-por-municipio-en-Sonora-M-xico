@@ -51,7 +51,17 @@ comentario de «entonces tu modelo no sirve». La respuesta está en el propio t
 pérdida apropiada para conteos, pierde en la que más pesa el municipio grande, y la pregunta queda
 abierta para quien tenga mejores datos.
 
-## Después de publicar
+## Publicado
 
-Pásame el enlace y lo añado a la sección de referencias del `README`, que es el último lugar donde
-falta.
+El artículo está publicado y es accesible sin cuenta:
+
+**[Pronóstico mensual de divorcios en el estado de Sonora, México](https://medium.com/@a219222937/pronostico-mensual-de-divorcios-en-el-estado-de-sonora-méxico-c29e8ff34fee)**
+
+El enlace está también en las referencias del `README`, junto al del repositorio, que son los dos
+entregables que se comparten con el docente.
+
+### Observación sobre el pegado
+
+Las tablas de Markdown **no** se convierten en tablas al pegar en Medium: la primera quedó como una
+lista de viñetas con los campos etiquetados. Se lee, pero no es una tabla. Si quieres corregirlo,
+edita el artículo y sustituye cada bloque por una tabla nativa (botón `+` → *Table*).
