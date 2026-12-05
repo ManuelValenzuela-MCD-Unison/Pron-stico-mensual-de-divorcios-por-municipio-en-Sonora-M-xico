@@ -214,7 +214,7 @@ puede poblar el registro histórico y evaluar el modelo en cualquier mes ya obse
 | Pipeline idempotente que se puede reejecutar completo | Hecho | `docker compose run --rm trainer` |
 | Configuración externa sin tocar código | Hecho | `config/config.yaml` |
 | Detección automática de datos nuevos truncados o incompletos | Hecho | `detectar_ventana` |
-| Disparador automático (por fecha o por cambio de datos) | Hecho, **sin ejecutar** | `.github/workflows/monitoreo.yml`: cron mensual, `workflow_dispatch` y `push` que toque `data/**`. Validado como YAML, pero no se ha observado una ejecución: el repositorio aún no está en GitHub |
+| Disparador automático (por fecha o por cambio de datos) | Hecho y **verificado** | `.github/workflows/monitoreo.yml`: cron mensual, `workflow_dispatch` y `push` que toque `data/**`. Ejecutado en GitHub Actions el 2026-12-05 por `workflow_dispatch`: los 10 pasos en verde, incluidas las compuertas de deriva y desempeño |
 | Descarga automatizada desde el portal | **No se implementa, a propósito** | El origen de los datos puede cambiar, así que acoplar la automatización a un portal concreto la volvería frágil. El disparo es por **contenido** (`data/**`), no por fuente |
 
 ## 9. Gobernanza y buenas prácticas
@@ -236,11 +236,14 @@ puede poblar el registro histórico y evaluar el modelo en cualquier mes ya obse
 - **Hecho:** ingesta, validación, features, evaluación, registro (propio y opcionalmente MLflow),
   empaquetado con dependencias fijadas, despliegue, monitoreo de deriva, monitoreo del desempeño,
   pruebas, CI y trazabilidad de punta a punta, incluido el contenedor.
-- **Parcial:** versionado de datos (git en lugar de DVC), alertas (los veredictos quedan en los
-  reportes, sin notificación), y la automatización periódica: el flujo está configurado y
-  validado, pero **no se ha observado ejecutándose** porque el repositorio todavía no está en
-  GitHub.
+- **Parcial:** versionado de datos (git en lugar de DVC) y alertas (los veredictos quedan en los
+  reportes, sin notificación).
 - **Pendiente:** despliegue público y artículo.
+
+La automatización quedó **verificada en ejecución**, no solo configurada: el flujo `CI` corre en
+cada push (job de calidad con el pipeline completo y job de imagen con el contenedor) y el flujo
+`Monitoreo` se ejecutó por `workflow_dispatch` con los 10 pasos en verde. Ambos están activos en
+GitHub Actions.
 
 Con esto el ciclo de MLOps queda cerrado: el sistema no solo entrena y sirve, también vigila sus
 entradas **y** sus salidas, y deja registro de ambas cosas.

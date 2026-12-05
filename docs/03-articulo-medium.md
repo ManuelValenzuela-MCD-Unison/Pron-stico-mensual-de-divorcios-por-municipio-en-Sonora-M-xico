@@ -246,7 +246,10 @@ pipeline completo corrió dentro del contenedor con salida 0, y el servicio qued
 atendiendo `/health`, `/deriva` y `/pronostico` con las mismas cifras que en local.
 
 **Pruebas y CI.** 105 pruebas unitarias. El flujo de integración corre estilo, pruebas, validación,
-construcción del dataset, entrenamiento, pronóstico, monitoreo de deriva y monitoreo del desempeño.
+construcción del dataset, entrenamiento, pronóstico y los dos monitoreos; hay además un flujo de
+monitoreo que se dispara por calendario, a mano o cuando cambian los archivos de `data/`. Ambos
+están verdes en GitHub Actions: el de integración en cada push y el de monitoreo tras lanzarlo
+manualmente.
 
 **Monitoreo de deriva.** La etapa que suele faltar, y la que separa un prototipo de un sistema
 operado. Le dedico una sección más adelante.
@@ -356,13 +359,14 @@ mal"— es justo lo que hace útil un tablero de monitoreo.
 ## Reproducirlo
 
 ```bash
-git clone <repositorio>
-cd "Proyecto final"
+git clone https://github.com/ManuelValenzuela-MCD-Unison/Pron-stico-mensual-de-divorcios-por-municipio-en-Sonora-M-xico.git
+cd Pron-stico-mensual-de-divorcios-por-municipio-en-Sonora-M-xico
 docker compose run --rm trainer    # valida, construye, entrena y pronostica
 docker compose up -d api           # servicio en http://localhost:8000
 
 curl http://localhost:8000/health
 curl http://localhost:8000/deriva
+curl http://localhost:8000/desempeno
 ```
 
 Sin Docker: `pip install -e ".[all]"` y luego `divorcios-validate`, `divorcios-build`,
@@ -420,4 +424,6 @@ cerrar un proyecto sobre datos que llegaron incompletos: dejar el método listo 
 - Gobierno del Estado de Sonora, *portal de datos abiertos*: registros de matrimonios y divorcios
   2015-2024.
 - CONAPO, *Índice de marginación por municipio 1990-2015* y *2020*.
-- Código y documentación: repositorio del proyecto (`README.md`, `docs/`).
+- Código y documentación:
+  [github.com/ManuelValenzuela-MCD-Unison/Pron-stico-mensual-de-divorcios-por-municipio-en-Sonora-M-xico](https://github.com/ManuelValenzuela-MCD-Unison/Pron-stico-mensual-de-divorcios-por-municipio-en-Sonora-M-xico)
+  (`README.md`, `docs/`).
