@@ -214,7 +214,8 @@ puede poblar el registro histórico y evaluar el modelo en cualquier mes ya obse
 | Pipeline idempotente que se puede reejecutar completo | Hecho | `docker compose run --rm trainer` |
 | Configuración externa sin tocar código | Hecho | `config/config.yaml` |
 | Detección automática de datos nuevos truncados o incompletos | Hecho | `detectar_ventana` |
-| Disparador automático (por fecha o por deriva) | Parcial | El CI ejecuta la compuerta de deriva; falta una ejecución programada (`schedule:` en el workflow) |
+| Disparador automático (por fecha o por cambio de datos) | Hecho, **sin ejecutar** | `.github/workflows/monitoreo.yml`: cron mensual, `workflow_dispatch` y `push` que toque `data/**`. Validado como YAML, pero no se ha observado una ejecución: el repositorio aún no está en GitHub |
+| Descarga automatizada desde el portal | **No se implementa, a propósito** | El origen de los datos puede cambiar, así que acoplar la automatización a un portal concreto la volvería frágil. El disparo es por **contenido** (`data/**`), no por fuente |
 
 ## 9. Gobernanza y buenas prácticas
 
@@ -235,9 +236,10 @@ puede poblar el registro histórico y evaluar el modelo en cualquier mes ya obse
 - **Hecho:** ingesta, validación, features, evaluación, registro (propio y opcionalmente MLflow),
   empaquetado con dependencias fijadas, despliegue, monitoreo de deriva, monitoreo del desempeño,
   pruebas, CI y trazabilidad de punta a punta, incluido el contenedor.
-- **Parcial:** versionado de datos (git en lugar de DVC), reentrenamiento (manual; el CI y las
-  compuertas de deriva y desempeño marcan cuándo toca, pero no hay disparador programado),
-  alertas (los veredictos quedan en los reportes, sin notificación).
+- **Parcial:** versionado de datos (git en lugar de DVC), alertas (los veredictos quedan en los
+  reportes, sin notificación), y la automatización periódica: el flujo está configurado y
+  validado, pero **no se ha observado ejecutándose** porque el repositorio todavía no está en
+  GitHub.
 - **Pendiente:** despliegue público y artículo.
 
 Con esto el ciclo de MLOps queda cerrado: el sistema no solo entrena y sirve, también vigila sus

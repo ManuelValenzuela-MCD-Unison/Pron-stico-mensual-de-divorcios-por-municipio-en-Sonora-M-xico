@@ -1,0 +1,82 @@
+# Monitoreo periódico del proyecto.
+#
+# Este flujo NO descarga datos: corre el pipeline sobre lo que haya en `data/`.
+# Esa es una decisión deliberada. El origen de los archivos puede cambiar (otro
+# portal, otra consulta, otro export), así que acoplar la automatización a una
+# fuente concreta la volvería frágil. Lo que sí es estable es el contrato del
+# repositorio: "si cambian los archivos de data/, se reconstruye, se entrena y
+# se monitorea".
+#
+# Se dispara por tres vías:
+#   1. `push` que toque `data/**`  -> el caso útil: llegaron datos nuevos.
+#   2. `schedule` mensual         -> latido: deja evidencia de que sigue vivo
+#                                     y detecta deriva aunque nadie toque nada.
+#   3. `workflow_dispatch`        -> botón manual para forzar una corrida.
+#
+# ESTADO: configurado pero NO observado en ejecución. Desde el entorno donde se
+# desarrolló el proyecto no hay repositorio en GitHub ni runner, así que este
+# archivo está validado como YAML pero nunca se ha ejecutado. No se presenta
+# como "automatización funcionando", sino como la configuración lista para
+# cuando el repositorio esté publicado.
+name: Monitoreo
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "data/**"
+  schedule:
+    # Primer día de cada mes, 08:00 UTC.
+    - cron: "0 8 1 * *"
+  workflow_dispatch:
+
+# Una corrida a la vez: dos entrenamientos simultáneos escribirían en el mismo
+# `artifacts/` y el registro de pronósticos quedaría inconsistente.
+concurrency:
+  group: monitoreo
+  cancel-in-progress: false
+
+jobs:
+  monitoreo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[gbm]"
+
+      - name: Validar la calidad de los datos
+        run: divorcios-validate
+
+      - name: Construir el dataset
+        run: divorcios-build
+
+      - name: Entrenar y evaluar
+        run: divorcios-train
+
+      - name: Pronosticar el siguiente mes
+        run: divorcios-predict
+
+      - name: Monitoreo de deriva
+        run: divorcios-drift
+
+      - name: Monitoreo del desempeño
+        run: divorcios-performance
+
+      - name: Publicar reportes del monitoreo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitoreo-${{ github.run_id }}
+          path: |
+            artifacts/reports/
+            artifacts/models/
+            artifacts/predictions/
+          retention-days: 90

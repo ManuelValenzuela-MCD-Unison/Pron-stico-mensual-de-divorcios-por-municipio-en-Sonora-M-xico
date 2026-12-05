@@ -69,4 +69,4 @@ jobs:
         run: docker build --build-arg GIT_COMMIT="${{ github.sha }}" -t divorcios-sonora:ci .
 
       - name: Ejecutar el pipeline dentro del contenedor
-        run: docker run --rm -v "$PWD/artifacts:/app/artifacts" --entrypoint sh divorcios-sonora:ci -c "divorcios-build && divorcios-train && divorcios-drift"
+        run: docker run --rm -v "$PWD/artifacts:/app/artifacts" --entrypoint sh divorcios-sonora:ci -c "divorcios-build && divorcios-train && divorcios-predict && divorcios-drift && divorcios-performance"

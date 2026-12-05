@@ -237,7 +237,8 @@ Variables de entorno: `DIVORCIOS_CONFIG`, `DIVORCIOS_RAW_DIR`, `DIVORCIOS_ARTIFA
 | **Monitoreo de deriva** | PSI y KS por variable contra el perfil de entrenamiento; gate por código de salida | `divorcios-drift`, `GET /deriva`, `artifacts/reports/drift.json` |
 | **Monitoreo del desempeño** | Cada pronóstico se guarda y se contrasta con el conteo real; el MAE observado se compara con el de entrenamiento | `divorcios-performance`, `GET /desempeno`, `artifacts/predictions/` |
 | **Pruebas** | 105 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
-| **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico, deriva y build de imagen | `.github/workflows/ci.yml` |
+| **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico, deriva, desempeño y build de imagen | `.github/workflows/ci.yml` |
+| **Automatización periódica** | Cron mensual, botón manual y disparo al cambiar `data/**` | `.github/workflows/monitoreo.yml` (configurado, aún sin ejecutar) |
 
 Detalle etapa por etapa, con lo que falta, en [`docs/02-mlops.md`](docs/02-mlops.md).
 
