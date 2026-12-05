@@ -135,8 +135,8 @@ la verificada. La lección es más general: **fijar solo las dependencias direct
 | Detección de deriva en las variables de entrada | Hecho | `divorcios-drift`, `GET /deriva` |
 | Detección de deriva en las predicciones | Hecho | bloque `prediccion` del reporte |
 | Compuerta automática por código de salida | Hecho | `divorcios-drift` sale con 1 si hay deriva significativa |
-| Monitoreo de desempeño en producción | Pendiente | Requiere el conteo real del mes siguiente y un job de reconciliación |
-| Alertas | Pendiente | Se conectaría al veredicto del reporte |
+| Monitoreo de desempeño en producción | Hecho | `divorcios-performance`, `GET /desempeno`, `artifacts/predictions/` |
+| Alertas | Pendiente | Se conectaría al veredicto de los reportes |
 
 ### Cómo funciona
 
@@ -175,9 +175,37 @@ La lectura es informativa: el nivel de divorcios subió 24 % respecto del entren
 dentro de la variación histórica. No hay evidencia de cambio de régimen, así que no se justifica
 reentrenar por deriva.
 
-**Lo que sigue pendiente.** El monitoreo hoy cubre las **entradas**; falta el del **desempeño**,
-que requiere esperar a que se publique el conteo real del mes pronosticado y compararlo con la
-predicción. Ese es el siguiente paso natural y cierra el ciclo de MLOps.
+### Monitoreo del desempeño
+
+La deriva responde "¿cambiaron las entradas?". El desempeño responde "¿el modelo sigue acertando?".
+Para poder medirlo hacía falta algo que el pipeline no tenía: **memoria de sus pronósticos**. Antes
+`divorcios-predict` escribía un CSV que se sobrescribía, así que no había forma de comparar una
+predicción vieja con el conteo real del mes pronosticado.
+
+Ahora cada pronóstico se guarda en `artifacts/predictions/pronostico_<periodo>_<run_id>.csv` —un
+archivo por periodo y corrida, nunca se sobrescribe— y `divorcios-performance` los cruza con el
+conteo del panel.
+
+El MAE observado se compara contra el **MAE de referencia** del propio modelo: el que obtuvo en su
+conjunto de prueba al entrenar. Hasta +20 % se considera normal, porque el mes conciliado no es el
+de prueba; entre +20 % y +50 % pide atención; más de +50 % se marca como degradado y la CLI sale
+con código 1.
+
+Resultado real con el modelo en producción:
+
+```
+periodo   run_id                        n      MAE      ref   desvío %    sesgo  severidad
+2024-12   20261204T192018-c5a9751c     72    1.766    2.150      -17.8   -0.182  en_linea
+Veredicto: DESEMPENO_EN_LINEA
+```
+
+Es un pronóstico de diciembre de 2024 —mes que el modelo no vio al entrenar— conciliado contra el
+conteo publicado, con el error **17.8 % por debajo** del de su conjunto de prueba. Enero de 2025
+queda como `sin_actuals` porque el conteo aún no existe; ese veredicto no es un fallo, es la
+ausencia esperada del dato.
+
+Para reconstruir un pronóstico pasado y auditarlo: `divorcios-predict --periodo 2024-12`. Así se
+puede poblar el registro histórico y evaluar el modelo en cualquier mes ya observado.
 
 ## 8. Reentrenamiento
 
@@ -195,7 +223,7 @@ predicción. Ese es el siguiente paso natural y cierra el ciclo de MLOps.
 | Sin datos personales: registros agregados y públicos | Hecho | Origen: datos abiertos del Estado de Sonora y CONAPO |
 | Sin credenciales en el repositorio | Hecho | `.env.example` en lugar de `.env` |
 | Historial de cambios con git | Hecho | `.git` del repositorio |
-| Pruebas automatizadas | Hecho | 60 pruebas en `tests/` |
+| Pruebas automatizadas | Hecho | 105 pruebas en `tests/` |
 | Integración continua | Hecho | `.github/workflows/ci.yml` |
 | Licencia declarada | Hecho | MIT |
 | Artículo de Medium con enlace público | Pendiente | Material base en `docs/01-datos-y-hallazgos.md` |
@@ -205,11 +233,12 @@ predicción. Ese es el siguiente paso natural y cierra el ciclo de MLOps.
 ## Resumen de cobertura
 
 - **Hecho:** ingesta, validación, features, evaluación, registro (propio y opcionalmente MLflow),
-  empaquetado con dependencias fijadas, despliegue, monitoreo de deriva, pruebas, CI y
-  trazabilidad de punta a punta, incluido el contenedor.
-- **Parcial:** versionado de datos (git en lugar de DVC), reentrenamiento (manual; el CI y la
-  compuerta de deriva marcan cuándo toca, pero no hay disparador programado).
-- **Pendiente:** monitoreo de desempeño con el conteo real, despliegue público y artículo.
+  empaquetado con dependencias fijadas, despliegue, monitoreo de deriva, monitoreo del desempeño,
+  pruebas, CI y trazabilidad de punta a punta, incluido el contenedor.
+- **Parcial:** versionado de datos (git en lugar de DVC), reentrenamiento (manual; el CI y las
+  compuertas de deriva y desempeño marcan cuándo toca, pero no hay disparador programado),
+  alertas (los veredictos quedan en los reportes, sin notificación).
+- **Pendiente:** despliegue público y artículo.
 
-Lo que separa hoy a este proyecto de un sistema operado es el monitoreo del desempeño: saber no
-solo si las entradas cambiaron, sino si el modelo sigue acertando.
+Con esto el ciclo de MLOps queda cerrado: el sistema no solo entrena y sirve, también vigila sus
+entradas **y** sus salidas, y deja registro de ambas cosas.

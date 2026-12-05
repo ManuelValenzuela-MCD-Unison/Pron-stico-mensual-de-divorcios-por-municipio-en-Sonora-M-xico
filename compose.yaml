@@ -46,9 +46,9 @@ services:
     environment:
       DIVORCIOS_LOG_LEVEL: ${DIVORCIOS_LOG_LEVEL:-INFO}
 
-  # Monitoreo de deriva: compara los meses recientes contra el entrenamiento.
-  # Sale con código 1 si el veredicto es deriva significativa, de modo que
-  # sirve como disparador de reentrenamiento.
+  # Monitoreo: deriva de las entradas y desempeño contra el conteo real.
+  # Corre ambos y devuelve código distinto de cero si alguno falla, para que
+  # sirva como disparador de reentrenamiento.
   monitor:
     build:
       context: .
@@ -56,7 +56,10 @@ services:
         GIT_COMMIT: ${GIT_COMMIT:-}
     image: divorcios-sonora:local
     profiles: ["monitoreo"]
-    command: ["divorcios-drift"]
+    command:
+      - sh
+      - -c
+      - "divorcios-drift; d=$?; divorcios-performance; p=$?; [ $d -ne 0 ] && exit $d; exit $p"
     volumes:
       - ./artifacts:/app/artifacts
     environment:

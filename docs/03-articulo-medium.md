@@ -1,7 +1,8 @@
 # Predecir divorcios en Sonora: cuando los datos desmienten la hipótesis (y por qué eso es el proyecto)
 
 *Un recorrido completo por el ciclo de vida de un modelo —auditoría de datos, reformulación,
-entrenamiento, despliegue y monitoreo de deriva— con las decisiones equivocadas incluidas.*
+entrenamiento, despliegue y monitoreo de deriva y de desempeño— con las decisiones equivocadas
+incluidas.*
 
 ---
 
@@ -244,11 +245,14 @@ con servicios separados para inferencia, entrenamiento y monitoreo. La imagen se
 pipeline completo corrió dentro del contenedor con salida 0, y el servicio quedó `healthy`
 atendiendo `/health`, `/deriva` y `/pronostico` con las mismas cifras que en local.
 
-**Pruebas y CI.** 80 pruebas unitarias. El flujo de integración corre estilo, pruebas, validación,
-construcción del dataset, entrenamiento, pronóstico y monitoreo de deriva.
+**Pruebas y CI.** 105 pruebas unitarias. El flujo de integración corre estilo, pruebas, validación,
+construcción del dataset, entrenamiento, pronóstico, monitoreo de deriva y monitoreo del desempeño.
 
 **Monitoreo de deriva.** La etapa que suele faltar, y la que separa un prototipo de un sistema
 operado. Le dedico una sección más adelante.
+
+**Monitoreo del desempeño.** Vigilar las entradas no es suficiente: hay que saber si el modelo
+sigue acertando. También tiene su sección.
 
 ### Dos lecciones que solo aparecen al contenerizar
 
@@ -317,6 +321,38 @@ La segunda trampa fue más sutil: al principio calculaba KS contra una reconstru
 (puntos medios de cada intervalo). Comparar datos reales contra esa aproximación introducía una
 diferencia artificial. La solución fue guardar una submuestra real de hasta 200 valores.
 
+## El monitoreo que de verdad importa: ¿sigue acertando?
+
+La deriva responde "¿cambiaron las entradas?". Pero un modelo puede seguir recibiendo entradas
+normales y equivocarse más. Para saberlo hay que medir el **desempeño**, y ahí me topé con un
+problema que no había visto: **el pipeline no tenía memoria de sus propios pronósticos**.
+
+`divorcios-predict` escribía un CSV que se sobrescribía en cada corrida. Si mañana llegaba el
+conteo real de enero, no había nada contra qué compararlo: la predicción de ayer ya no existía. Ese
+es un error de diseño que solo se nota cuando intentas cerrar el ciclo de MLOps.
+
+Lo corregí guardando cada pronóstico en un archivo propio, por periodo y por corrida
+(`artifacts/predictions/pronostico_<periodo>_<run_id>.csv`), y añadiendo un comando que los cruza
+con el conteo del panel cuando el dato ya existe. El MAE observado se compara contra el **MAE de
+referencia**: el que ese mismo modelo obtuvo en su conjunto de prueba al entrenar. Hasta +20 % es
+normal —el mes conciliado no es el de prueba—, entre +20 % y +50 % pide atención, y más de +50 % se
+marca como degradado.
+
+Para probarlo de verdad añadí la posibilidad de pronosticar un mes concreto del pasado y auditarlo:
+`divorcios-predict --periodo 2024-12`. Así reconstruí un pronóstico de diciembre de 2024 —mes que el
+modelo no vio al entrenar— y lo concilié contra el conteo publicado:
+
+```
+periodo   run_id                        n      MAE      ref   desvío %    sesgo  severidad
+2024-12   20261204T192018-c5a9751c     72    1.766    2.150      -17.8   -0.182  en_linea
+Veredicto: DESEMPENO_EN_LINEA
+```
+
+El error quedó **17.8 % por debajo** del de su conjunto de prueba. Enero de 2025 aparece en cambio
+como `sin_actuals`: el conteo todavía no se publica, y eso no es un fallo del sistema, es la
+ausencia esperada del dato. Distinguir esas dos cosas —"no hay con qué comparar" y "el modelo va
+mal"— es justo lo que hace útil un tablero de monitoreo.
+
 ## Reproducirlo
 
 ```bash
@@ -330,7 +366,8 @@ curl http://localhost:8000/deriva
 ```
 
 Sin Docker: `pip install -e ".[all]"` y luego `divorcios-validate`, `divorcios-build`,
-`divorcios-train`, `divorcios-predict`, `divorcios-drift`, `divorcios-serve`.
+`divorcios-train`, `divorcios-predict`, `divorcios-drift`, `divorcios-performance`,
+`divorcios-serve`.
 
 Todo se configura desde `config/config.yaml`; no hay valores mágicos en el código.
 

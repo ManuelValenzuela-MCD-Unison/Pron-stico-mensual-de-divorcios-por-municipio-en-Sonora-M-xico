@@ -7,9 +7,10 @@ de modelos, evaluación contra baselines, API contenerizada y pruebas automatiza
 **Pregunta del proyecto:** ¿cuántos divorcios habrá el próximo mes en cada uno de los 72
 municipios de Sonora?
 
-> **Estado:** pipeline completo verificado de extremo a extremo (`validate → build → train → predict
-> → drift`), imagen Docker construida, pipeline contenedizado ejecutado y servicio desplegado
-> respondiendo en el contenedor. Falta el registro con MLflow y la publicación en Medium.
+> **Estado:** ciclo completo verificado de extremo a extremo (`validate → build → train → predict
+> → drift → performance`), con registro opcional en MLflow, imagen Docker construida, pipeline
+> contenedizado ejecutado y servicio desplegado respondiendo en el contenedor. Falta únicamente la
+> publicación en Medium.
 
 ---
 
@@ -155,6 +156,7 @@ divorcios-build       # ingesta -> limpieza -> features
 divorcios-train       # ablación, métricas y registro
 divorcios-predict     # pronóstico del siguiente mes
 divorcios-drift       # monitoreo de deriva contra el entrenamiento
+divorcios-performance # monitoreo del desempeño contra el conteo real
 divorcios-serve       # API en http://localhost:8000/docs
 ```
 
@@ -233,7 +235,8 @@ Variables de entorno: `DIVORCIOS_CONFIG`, `DIVORCIOS_RAW_DIR`, `DIVORCIOS_ARTIFA
 | **Empaquetado** | Imagen única, usuario sin privilegios, healthcheck y **dependencias fijadas por `lock`** | `Dockerfile`, `compose.yaml`, `requirements.lock.txt` |
 | **Despliegue** | Servicio FastAPI con volumen de artefactos | `docker compose up -d api` |
 | **Monitoreo de deriva** | PSI y KS por variable contra el perfil de entrenamiento; gate por código de salida | `divorcios-drift`, `GET /deriva`, `artifacts/reports/drift.json` |
-| **Pruebas** | 93 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
+| **Monitoreo del desempeño** | Cada pronóstico se guarda y se contrasta con el conteo real; el MAE observado se compara con el de entrenamiento | `divorcios-performance`, `GET /desempeno`, `artifacts/predictions/` |
+| **Pruebas** | 105 pruebas unitarias (stdlib `unittest`, compatibles con pytest) | `tests/` |
 | **CI** | Estilo, pruebas, validación, dataset, entrenamiento, pronóstico, deriva y build de imagen | `.github/workflows/ci.yml` |
 
 Detalle etapa por etapa, con lo que falta, en [`docs/02-mlops.md`](docs/02-mlops.md).
@@ -263,6 +266,31 @@ significativa cualquier diferencia trivial; para decidir si reentrenar importa c
 distribución. Se excluyen del monitoreo las variables deterministas (`t`, `mes_sin`, `mes_cos`,
 `covid`), que siempre marcarían deriva. El razonamiento completo está en
 [`docs/02-mlops.md`](docs/02-mlops.md) §7.
+
+### Monitoreo del desempeño
+
+La deriva vigila las **entradas**. Para vigilar las **salidas** hacía falta algo que el pipeline no
+tenía: memoria de sus propios pronósticos. Antes el CSV se sobrescribía en cada corrida, así que no
+había forma de comparar una predicción vieja con el conteo real del mes que pronosticó.
+
+Ahora cada pronóstico se guarda en `artifacts/predictions/pronostico_<periodo>_<run_id>.csv` y
+`divorcios-performance` los cruza con el conteo del panel. El MAE observado se compara contra el
+**MAE de referencia** del propio modelo —el que obtuvo en su conjunto de prueba al entrenar—: hasta
++20 % es normal (el mes conciliado no es el de prueba), entre +20 % y +50 % pide atención, y más de
++50 % se marca como degradado y la CLI sale con código 1.
+
+```
+periodo   run_id                        n      MAE      ref   desvío %    sesgo  severidad
+2024-12   20261204T192018-c5a9751c     72    1.766    2.150      -17.8   -0.182  en_linea
+Veredicto: DESEMPENO_EN_LINEA
+```
+
+Ese renglón es un pronóstico real del modelo para diciembre de 2024 —un mes que no vio al
+entrenar— conciliado contra el conteo publicado: el error quedó **17.8 % por debajo** del de su
+conjunto de prueba. Enero de 2025 aparece como pendiente porque el conteo todavía no existe, y eso
+se reporta como `sin_actuals`, no como error.
+
+Para reconstruir un pronóstico pasado y auditarlo: `divorcios-predict --periodo 2024-12`.
 
 ### Reproducibilidad
 
@@ -322,7 +350,7 @@ evidencia y el nuevo número.
 │   ├── predict.py              Pronóstico del siguiente mes
 │   ├── api.py                  Servicio FastAPI
 │   └── yaml_min.py             Respaldo del lector de YAML
-├── tests/                      60 pruebas unitarias
+├── tests/                      105 pruebas unitarias
 ├── docs/                       Hallazgos de datos y mapa de MLOps
 ├── artifacts/                  Salidas del pipeline (ignorado por git)
 ├── Dockerfile

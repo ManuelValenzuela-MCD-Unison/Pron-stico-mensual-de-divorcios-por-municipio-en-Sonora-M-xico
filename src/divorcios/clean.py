@@ -293,7 +293,6 @@ def limpiar_marginacion(crudo: pd.DataFrame, cfg: Config, reporte: Reporte) -> p
     df["gm_2020"] = df["gm_2020"].astype("string").str.strip()
     df["gm_ordinal"] = _grado_ordinal(df["gm_2020"])
 
-    esperado = cfg.data.cve_ent * 1000
     df = df.loc[df["cve_ent"] == cfg.data.cve_ent].copy()
     if df.empty:
         reporte.add(
@@ -334,7 +333,6 @@ def limpiar_marginacion(crudo: pd.DataFrame, cfg: Config, reporte: Reporte) -> p
             )
         )
 
-    assert esperado % 1000 == 0
     log.info("marginación limpia: %d municipios", len(df))
     return df
 

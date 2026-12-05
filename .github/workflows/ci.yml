@@ -45,6 +45,12 @@ jobs:
       - name: Monitoreo de deriva
         run: divorcios-drift
 
+      # Compuerta de desempeño: falla si el error observado supera en 50 % al de
+      # entrenamiento. Sin conteo real del mes pronosticado el veredicto es
+      # "sin_actuals" y el paso pasa.
+      - name: Monitoreo del desempeño
+        run: divorcios-performance
+
       - name: Publicar artefactos del run
         uses: actions/upload-artifact@v4
         with:

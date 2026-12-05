@@ -8,6 +8,7 @@ de inferencia, sin depender de los módulos de entrenamiento.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +21,7 @@ from divorcios.models import ModeloBase, cargar
 log = get_logger(__name__)
 
 ARCHIVO_LATEST = "latest.json"
+ENV_MODEL_DIR = "DIVORCIOS_MODEL_DIR"
 
 
 def ruta_modelo_latest(cfg: Config) -> Path:
@@ -37,8 +39,12 @@ def ruta_modelo_latest(cfg: Config) -> Path:
 
 
 def cargar_modelo(cfg: Config, directorio: Path | None = None) -> tuple[ModeloBase, dict]:
-    """Carga el modelo indicado o, por omisión, el apuntado por ``latest.json``."""
-    ruta = directorio or ruta_modelo_latest(cfg)
+    """Carga el modelo indicado, o el de ``DIVORCIOS_MODEL_DIR``, o el de ``latest.json``.
+
+    La variable de entorno permite desplegar una versión concreta sin tocar el
+    puntero ni el código (ver ``.env.example``).
+    """
+    ruta = directorio or _directorio_por_entorno() or ruta_modelo_latest(cfg)
     modelo, meta = cargar(ruta)
     log.info(
         "Modelo cargado: %s (run %s)",
@@ -46,6 +52,18 @@ def cargar_modelo(cfg: Config, directorio: Path | None = None) -> tuple[ModeloBa
         meta.get("run_id", ruta.name),
     )
     return modelo, meta
+
+
+def _directorio_por_entorno() -> Path | None:
+    valor = os.environ.get(ENV_MODEL_DIR, "").strip()
+    if not valor:
+        return None
+    ruta = Path(valor)
+    if not (ruta / "metadata.json").is_file():
+        raise FileNotFoundError(
+            f"{ENV_MODEL_DIR}={valor} no contiene metadata.json"
+        )
+    return ruta
 
 
 def predecir_dataframe(modelo: ModeloBase, meta: dict, df: pd.DataFrame) -> np.ndarray:

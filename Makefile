@@ -1,4 +1,4 @@
-.PHONY: help install build validate train predict drift serve test test-stdlib lint fmt clean docker-build docker-up docker-train docker-drift docker-down
+.PHONY: help install build validate train predict drift performance serve test test-stdlib lint fmt clean docker-build docker-up docker-train docker-drift docker-down
 
 PY ?= python
 COMPOSE ?= docker compose
@@ -11,6 +11,7 @@ help:
 	@echo "  train         Entrena, evalua y registra el modelo"
 	@echo "  predict       Genera pronosticos con el modelo 'latest'"
 	@echo "  drift         Compara los meses recientes contra el entrenamiento"
+	@echo "  performance   Contrasta pronosticos guardados contra el conteo real"
 	@echo "  serve         Levanta la API localmente (sin Docker)"
 	@echo "  test          Corre las pruebas con pytest"
 	@echo "  test-stdlib   Corre las pruebas solo con la biblioteca estandar"
@@ -40,6 +41,9 @@ predict:
 
 drift:
 	$(PY) -m divorcios.drift
+
+performance:
+	$(PY) -m divorcios.performance
 
 serve:
 	$(PY) -m divorcios.api

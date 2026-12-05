@@ -106,6 +106,22 @@ def crear_app():
             )
         return {**reporte, **_cabecera()}
 
+    @app.get("/desempeno", tags=["monitoreo"])
+    def desempeno() -> dict:
+        """Desempeño observado de los pronósticos ya conciliados con el conteo real.
+
+        A diferencia de `/deriva`, que vigila las entradas, aquí se mide si el
+        modelo sigue acertando. Si todavía no hay conteo real del mes
+        pronosticado, el veredicto es `sin_actuals` y eso no es un error.
+        """
+        try:
+            from divorcios.performance import conciliar
+
+            reporte = conciliar(cfg)
+        except (FileNotFoundError, KeyError) as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return {**reporte, **_cabecera()}
+
     @app.get("/modelo", tags=["diagnóstico"])
     def modelo_info() -> dict:
         """Métricas y metadatos del modelo en producción."""
