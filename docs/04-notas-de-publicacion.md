@@ -11,15 +11,18 @@ final, como enlace opcional.
 
 ## Lo que hay que rehacer a mano
 
-**1. Las dos tablas.** Medium no reconstruye tablas al pegar Markdown: aparecen como texto corrido.
-Son solo dos:
+**1. Las cinco tablas.** Medium no reconstruye tablas al pegar Markdown: aparecen como texto corrido.
+Hay que rehacerlas con el botón `+` → *Table*:
 
 - *Registros de divorcio por año y municipios cubiertos* (diez filas). Es la evidencia del primer
   hallazgo; conviene que se lea bien.
+- *Duración del matrimonio por año de divorcio* (cinco filas, cuatro columnas).
+- *Aporte de la marginación al R²* (tres filas, dos columnas). Es la más rápida de rehacer.
+- *Las dos variantes del modelo* (dos filas, tres columnas).
 - *Comparación de métodos* (seis filas, cinco métricas). Es la tabla central del artículo.
 
-En el editor de Medium se insertan con el botón `+` → *Table*. Si prefieres, puedes capturarlas como
-imagen, pero se vuelven ilegibles en móvil. Mejor la tabla nativa.
+Capturarlas como imagen es tentador para las tres pequeñas, pero se vuelven ilegibles en móvil y no
+se pueden copiar. La tabla nativa de Medium admite seis columnas sin problema.
 
 **2. Los bloques de código** (la serie mensual de 2020, la tabla de deriva y la de desempeño) se
 pegan con triple backtick y Enter antes del texto. Medium los trata como bloque `pre`; dales el

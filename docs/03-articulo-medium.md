@@ -82,9 +82,15 @@ serie.
 ## Hallazgo 2: el matrimonio y el divorcio están separados por 16 años
 
 Este fue el hallazgo que cambió el proyecto. Calculé cuánto tiempo había durado el matrimonio de cada
-pareja que se divorció: la mediana ronda los **dieciséis años** en todos los años observados, y el
-año mediano del matrimonio se va desplazando lentamente, de 2004 para los divorcios de 2020 a 2008
-para los de 2024.
+pareja que se divorció:
+
+| Año del divorcio | Duración mediana (años) | Año mediano del matrimonio | % con matrimonio en 2015 o después |
+|---|---|---|---|
+| 2020 | 15.9 | 2004 | 13.7 % |
+| 2021 | 16.0 | 2005 | 17.6 % |
+| 2022 | 16.0 | 2006 | 20.6 % |
+| 2023 | 16.3 | 2007 | 24.0 % |
+| 2024 | 15.9 | 2008 | 29.1 % |
 
 De ahí salen dos cifras que desarman la premisa inicial. Solo el **1.1 %** de los divorcios de un año
 corresponde a matrimonios del año anterior, y el **71 %** de los divorcios de 2024 son de parejas
@@ -97,11 +103,16 @@ nivel pareja es imposible: solo quedan agregados por municipio y mes.
 
 ## Hallazgo 3: la marginación no tiene señal en Sonora
 
-Estimé un modelo del logaritmo de los divorcios por municipio y año entre 2020 y 2024. Los
-matrimonios explican mucho (R² de 0.842); añadir la población sube a 0.878; añadir el índice de
-marginación lo deja en 0.880. **El aporte marginal de la marginación es de 0.0016**: prácticamente
-nada. Sobre la tasa normalizada —divorcios entre matrimonios— el R² con el índice es de 0.0007 y la
-correlación de 0.04.
+Estimé un modelo del logaritmo de los divorcios por municipio y año entre 2020 y 2024:
+
+| Modelo | R² |
+|---|---|
+| solo matrimonios | 0.842 |
+| + población | 0.878 |
+| + índice de marginación 2020 | 0.880 |
+
+**El aporte marginal de la marginación es de 0.0016**: prácticamente nada. Sobre la tasa normalizada
+—divorcios entre matrimonios— el R² con el índice es de 0.0007 y la correlación de 0.04.
 
 La causa es estructural. Sonora es una de las entidades menos marginadas del país: **50 de sus 72
 municipios están en la categoría "Muy bajo"**, 17 en "Bajo", 4 en "Medio", 1 en "Alto" y ninguno en
@@ -153,9 +164,13 @@ El punto delicado fue el **efecto fijo por municipio**. Sin él, la población a
 solo aprende qué municipio es grande. Con él, cada municipio tiene su propio intercepto y las
 covariables explican la variación mensual. Pero eso tiene un costo que hay que declarar: la
 marginación es constante en el tiempo dentro de cada municipio, así que queda perfectamente colineal
-con el intercepto y **deja de ser estimable**. Por eso el proyecto entrena dos variantes y publica
-las dos: una sin efectos fijos, donde la marginación sí se puede estimar, y otra con ellos, que es la
-que se sirve porque pronostica mejor.
+con el intercepto y **deja de ser estimable**. Por eso el proyecto entrena dos variantes y publica las
+dos:
+
+| Variante | Especificación | Para qué sirve |
+|---|---|---|
+| Sin efectos fijos | Incluye marginación y población | Es el escenario donde la marginación es estimable |
+| Con efectos fijos | Un intercepto por municipio | Es la que se sirve: mejor pronóstico |
 
 También descubrí que **los interceptos no deben penalizarse**. Al principio aplicaba la penalización
 a todo y el modelo subestimaba sistemáticamente: el intercepto municipal, al encogerse hacia la media
