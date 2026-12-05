@@ -7,10 +7,11 @@ entrenamiento, despliegue y monitoreo de deriva— con las decisiones equivocada
 
 ## El punto de partida
 
-Tenía 21 archivos: los registros de matrimonios y divorcios de Sonora entre 2015 y 2024, y los
-índices de marginación municipal de 2015 y 2020. La idea parecía natural: **entrenar un modelo que
-usara los matrimonios y la marginación para predecir divorcios**. Dos variables con sentido
-sociológico, diez años de historia, setenta y dos municipios.
+Tenía 21 archivos: los registros de matrimonios y divorcios de Sonora entre 2015 y 2024,
+descargados del **portal de datos abiertos del Gobierno del Estado**, y los índices de marginación
+municipal de 2015 y 2020. La idea parecía natural: **entrenar un modelo que usara los matrimonios y
+la marginación para predecir divorcios**. Dos variables con sentido sociológico, diez años de
+historia, setenta y dos municipios.
 
 Pasar tres días auditando los datos antes de escribir el primer modelo fue la decisión más
 rentable del proyecto. Los datos desmintieron la hipótesis tres veces, por tres razones distintas,
@@ -37,11 +38,14 @@ El primer perfilado mostró algo imposible de ignorar:
 | 2024 | 6,786 | 63 |
 
 Los primeros cinco años suman **498 registros: 1.9 % de la década**. No son años con pocos
-divorcios; son archivos cortados. Tres pruebas independientes lo confirman:
+divorcios: los archivos solo cubren una fracción del estado. **No sé por qué llegaron así** —pudo
+ser un export parcial del portal, un filtro en la consulta o una descarga interrumpida—, porque
+los archivos no traen metadatos que lo expliquen. Lo que sí se puede verificar es el patrón, con
+tres pruebas independientes:
 
 1. **La cobertura geográfica crece con el tamaño del archivo.** 2015 toca 17 municipios de 72;
    2024 toca 63. El número de municipios distintos aumenta de forma monótona con el número de
-   filas, que es exactamente el patrón de un archivo ordenado y cortado a la mitad.
+   filas, que es exactamente el patrón de un export parcial de un archivo ordenado.
 2. **La concentración es anómala.** En 2015, Hermosillo acumula el 51.5 % de las filas, contra
    24-30 % en los años completos.
 3. **Los faltantes cambian de régimen.** La fecha de matrimonio falta en 30-42 % de las filas de
@@ -194,6 +198,13 @@ forma más equilibrada. La conclusión honesta no es "el modelo gana", sino que 
 en la métrica apropiada y peor en la que más pesa el municipio más grande**. Decidir cuál importa
 es una decisión de negocio, y va documentada, no escondida.
 
+Vale la pena separar dos cosas que se confunden con facilidad. La brecha en MAE **tiene una
+explicación metodológica**, no una excusa por la calidad de los datos. Lo que sí limita la
+evidencia es otra cosa: solo hay cinco años utilizables de una década que llegó incompleta. Con
+más historia, la comparación sería más informativa. No afirmo que el resultado vaya a cambiar;
+afirmo que la pregunta queda abierta y que cualquiera puede responderla con el repositorio en la
+mano. Esa es la parte del proyecto que me interesa defender.
+
 ### Lo que probé y no funcionó
 
 Intenté dar el nivel como *offset* (`log` de la media móvil de 12 meses con coeficiente fijo 1),
@@ -323,6 +334,34 @@ Sin Docker: `pip install -e ".[all]"` y luego `divorcios-validate`, `divorcios-b
 
 Todo se configura desde `config/config.yaml`; no hay valores mágicos en el código.
 
+## Si tienes los datos completos, este proyecto es tuyo
+
+Aquí está la parte que más me interesa del trabajo, y es la razón de haberlo construido así.
+
+Los cinco años incompletos no invalidan el proyecto: lo convierten en un punto de partida. Si
+trabajas en el gobierno estatal, en un juzgado, en una universidad, o simplemente consigues del
+portal un export que sí cubra el estado completo, **puedes reemplazar los archivos y volver a
+correr todo sin tocar una línea de código**:
+
+1. Sustituye los archivos en `data/` conservando el nombre. La ingesta tolera cambios de
+   codificación, de nombre de columna y de orden.
+2. Corre `divorcios-validate`. El detector de cobertura te dirá, año por año, si los nuevos
+   archivos ya sirven. Mientras no sirvan, quedarán excluidos y el reporte explicará por qué.
+3. Corre `divorcios-build` y `divorcios-train`. La ventana temporal **se recalcula sola**; no está
+   escrita en el código.
+4. Mira `artifacts/reports/metrics.md`. Ahí está la tabla completa contra los cuatro baselines, con
+   la misma partición temporal y las mismas métricas que reporto aquí.
+
+El `run_id` del modelo nuevo será distinto, porque incorpora la huella de los datos nuevos: las
+corridas viejas y nuevas quedan distinguibles y comparables en el mismo registro. Y si el resultado
+contradice lo que reporto en este artículo, el repositorio ya tiene el andamiaje para mostrarlo:
+manifiesto con huellas, métricas desagregadas, ablación y predicciones de prueba guardadas.
+
+En unos años, además, el portal publicará periodos que hoy no están. Cuando eso pase, el mismo
+comando que hoy entrena con cinco años entrenará con más. Esa es, para mí, la forma más honesta de
+cerrar un proyecto sobre datos que llegaron incompletos: dejar el método listo para que alguien
+—quizá el mismo autor, quizá otro— llegue con mejores datos y lo supere.
+
 ## Lecciones
 
 1. **Auditar los datos antes de modelar no es burocracia, es diseño.** Tres hallazgos cambiaron el
@@ -333,11 +372,15 @@ Todo se configura desde `config/config.yaml`; no hay valores mágicos en el cód
    meses es un rival duro y honesto.
 4. **El monitoreo tiene sus propias trampas.** Un sistema de alertas que grita todos los meses no
    sirve; excluir lo determinista es parte del diseño.
+5. **Un dato incompleto no es el final del proyecto, si el pipeline sabe decirlo.** Detectar la
+   cobertura insuficiente, excluirla con evidencia y dejar el método reproducible vale más que
+   forzar un modelo sobre datos que no lo sostienen.
 5. **Documentar lo que no funcionó es parte del entregable.** El offset fallido y la ablación
    completa dicen más sobre el proceso que la tabla de resultados.
 
 ## Referencias
 
-- INEGI, *Estadísticas de matrimonios y divorcios* (microdatos 2015-2024).
+- Gobierno del Estado de Sonora, *portal de datos abiertos*: registros de matrimonios y divorcios
+  2015-2024.
 - CONAPO, *Índice de marginación por municipio 1990-2015* y *2020*.
 - Código y documentación: repositorio del proyecto (`README.md`, `docs/`).

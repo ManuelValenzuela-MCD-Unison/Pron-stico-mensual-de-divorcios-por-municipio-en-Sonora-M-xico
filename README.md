@@ -22,10 +22,18 @@ obligaron a reformular el planteamiento. Están documentados con cifras en
 
 | Hallazgo | Evidencia | Consecuencia |
 |---|---|---|
-| **Cinco archivos de divorcios están truncados** | 2015-2019 suman 498 registros (1.9 % de la década); 2024 tiene 6,786 | El panel real es 2020-2024, no 2015-2024 |
+| **Cinco archivos de divorcios llegan incompletos** | 2015-2019 suman 498 registros (1.9 % de la década); 2024 tiene 6,786 | El panel real es 2020-2024, no 2015-2024 |
 | **El desfase matrimonio → divorcio es de ~16 años** | Duración mediana 15.9 años; solo 1.1 % de los divorcios de 2024 es de matrimonios de 2023 | No se puede predecir un divorcio a partir del matrimonio del mismo año |
 | **La marginación no tiene señal en Sonora** | 50 de 72 municipios son de marginación "Muy bajo"; R² marginal de +0.0016 | Se conserva como covariable de control, no como explicación central |
 | **El volumen es el que manda** | `divorcios ~ matrimonios`: r = 0.975 | Un modelo sin control por municipio solo aprende su tamaño |
+
+**No sabemos por qué esos cinco archivos llegaron incompletos.** Pudo ser un export parcial del
+portal, un filtro aplicado en la consulta o una descarga interrumpida; los archivos no traen
+metadatos que lo expliquen. Lo que sí se puede verificar es el patrón, y el pipeline lo detecta y
+lo hace explícito en lugar de entrenar con datos que parecen ceros. **Esa es justamente la puerta
+que deja abierta el proyecto:** quien tenga o consiga los registros completos puede reproducirlo
+sin tocar código, y la comparación que aquí no se pudo hacer queda disponible. Los pasos están en
+**§7, "Reproducir con datos más limpios"**.
 
 El proyecto se reformuló como **pronóstico de panel**: se predice la serie mensual de cada
 municipio con su propia historia, estacionalidad y covariables estructurales.
@@ -39,8 +47,8 @@ municipio con su propia historia, estacionalidad y covariables estructurales.
 | `marginacion_2020.csv` | Índice de marginación municipal 2020 (CONAPO), 18 variables | 72 |
 | `Indice-de-Marginacion-municipal-1990-2015(Conapo).xlsx` | Serie 1990-2015, 6 cortes | 14,646 (nacional) |
 
-Fuente: microdatos públicos de matrimonios y divorcios del INEGI, e índices de marginación del
-CONAPO. No contienen datos personales identificables.
+Fuente: registros de matrimonios y divorcios del **portal de datos abiertos del Gobierno del Estado
+de Sonora**, e índices de marginación del CONAPO. No contienen datos personales identificables.
 
 Los archivos **no son homogéneos** y el pipeline lo resuelve explícitamente:
 
@@ -115,6 +123,15 @@ Hermosillo y dos o tres municipios grandes, donde una media móvil sigue el nive
 modelo reparte el error de forma más equilibrada entre municipios. La conclusión no es "el
 modelo gana", sino "el modelo es mejor en la métrica apropiada y peor en la que más pesa el
 municipio más grande". Decidir cuál importa es una decisión de negocio, y queda documentada.
+
+**La tabla se entrega completa, sin recortes ni elección de la métrica que favorece al modelo.**
+Un matiz importante para no confundir dos cosas: la brecha en MAE tiene una explicación
+metodológica —el MAE es muy sensible a los municipios grandes— y **no** se explica por la calidad
+de los datos. Lo que sí limita la evidencia es la ventana disponible: cinco años, de una década
+que llegó incompleta. Con más historia la comparación sería más informativa, y el proyecto está
+listo para repetirla en cuanto existan datos más limpios (§7). No se afirma que el resultado vaya
+a cambiar; se afirma que la pregunta sigue abierta y que hay un camino reproducible para
+responderla.
 
 ## 5. Uso
 
@@ -264,12 +281,33 @@ distribución. Se excluyen del monitoreo las variables deterministas (`t`, `mes_
 7. El lector de configuración funciona incluso sin PyYAML (`src/divorcios/yaml_min.py`), para
    que el pipeline corra en entornos sin salida a internet.
 
+### Reproducir con datos más limpios
+
+Los registros de 2015-2019 llegaron incompletos y no sabemos por qué. Eso no invalida el
+proyecto: lo deja como un punto de partida reproducible. El pipeline está construido para que
+sustituir los datos no requiera tocar ni una línea de código.
+
+1. **Reemplaza o añade los archivos en `data/`** conservando el nombre (`Divorcios 2015.csv`, …).
+   La ingesta tolera cambios de codificación (UTF-8 con o sin BOM, cp1252), de nombre de columna
+   (`año`/`anio`, `dia-`/`dia_`) y de orden: los normaliza.
+2. **Ejecuta `divorcios-validate`.** El detector de cobertura dirá si los nuevos archivos ya
+   cubren el estado. Mientras no lo hagan, seguirán excluidos y el reporte explicará por qué, año
+   por año.
+3. **Ejecuta `divorcios-build` y `divorcios-train`.** La ventana se recalcula sola y el `run_id`
+   cambia, porque cambia la huella de los datos.
+4. **Compara en `artifacts/reports/metrics.md`.** Ahí está la tabla completa contra los cuatro
+   baselines. Con una década completa, esa es la comparación que este proyecto no pudo hacer.
+
+Ni `config/config.yaml` ni el código necesitan cambios: solo los archivos. Si el resultado con
+datos completos contradice lo que se reporta aquí, el repositorio ya tiene todo para mostrar la
+evidencia y el nuevo número.
+
 ## 8. Estructura del repositorio
 
 ```
 .
 ├── config/config.yaml          Configuración única del proyecto
-├── data/                       Datos crudos (INEGI / CONAPO), inmutables
+├── data/                       Datos crudos (datos abiertos de Sonora / CONAPO), inmutables
 ├── src/divorcios/
 │   ├── config.py               Carga y validación de configuración
 │   ├── readers.py              Lectura robusta (BOM, cp1252, nombres)
@@ -302,12 +340,16 @@ python -m unittest discover -s tests -t tests   # con la biblioteca estándar
 
 ## 10. Limitaciones y siguientes pasos
 
-1. **Volver a descargar los divorcios de 2015-2019.** Es la mejora de mayor impacto: duplicaría
-   la ventana de entrenamiento. El detector de truncamiento los excluirá automáticamente hasta
-   que lleguen completos.
-2. **Monitoreo de deriva.** Calcular PSI o KS sobre las features del mes en curso contra la
-   distribución de entrenamiento y exponerlo en `/metricas`. Es la etapa de MLOps que falta.
-3. **Registro con MLflow.** Sustituir `latest.json` por un registro con linaje consultable.
+1. **Conseguir los divorcios de 2015-2019 completos.** Es la mejora de mayor impacto y la única
+   que no depende de este repositorio: duplicaría la ventana de entrenamiento. No sabemos por qué
+   esos archivos llegaron incompletos; el detector los excluye automáticamente hasta que cubran el
+   estado, y el procedimiento para reemplazarlos está en **§7**. Con datos completos, la
+   comparación contra los baselines que aquí quedó en tablas se puede repetir tal cual.
+2. **Monitoreo del desempeño.** Hoy se vigilan las **entradas** (deriva). Falta comparar la
+   predicción con el conteo real cuando se publique el mes siguiente; requiere un job de
+   reconciliación. Es la etapa de MLOps que falta.
+3. **Disparador programado de reentrenamiento.** El CI ya ejecuta la compuerta de deriva, pero no
+   hay una ejecución por calendario (`schedule:` en el workflow).
 4. **Horizonte múltiple.** Hoy el modelo pronostica 1 mes. Pronosticar 3 o 6 requiere
    reentrenar por horizonte o alimentar predicciones recursivamente.
 5. **Alternativa de conteos.** Una regresión binomial negativa o un modelo inflado en ceros
@@ -324,7 +366,8 @@ python -m unittest discover -s tests -t tests   # con la biblioteca estándar
 
 ## 11. Referencias
 
-- INEGI, *Estadísticas de matrimonios y divorcios* (microdatos 2015-2024).
+- Gobierno del Estado de Sonora, *portal de datos abiertos*: registros de matrimonios y divorcios
+  2015-2024.
 - CONAPO, *Índice de marginación por municipio 1990-2015* y *2020*.
 
 ## Licencia

@@ -192,7 +192,7 @@ predicción. Ese es el siguiente paso natural y cierra el ciclo de MLOps.
 
 | Aspecto | Estado | Dónde |
 |---|---|---|
-| Sin datos personales: microdatos agregados y públicos | Hecho | Origen INEGI/CONAPO |
+| Sin datos personales: registros agregados y públicos | Hecho | Origen: datos abiertos del Estado de Sonora y CONAPO |
 | Sin credenciales en el repositorio | Hecho | `.env.example` en lugar de `.env` |
 | Historial de cambios con git | Hecho | `.git` del repositorio |
 | Pruebas automatizadas | Hecho | 60 pruebas en `tests/` |

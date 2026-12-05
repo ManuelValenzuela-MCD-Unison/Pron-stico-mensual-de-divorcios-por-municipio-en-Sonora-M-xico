@@ -4,6 +4,10 @@ Este documento reúne la auditoría de los 21 archivos de `data/` y las decision
 derivaron de ella. Es la evidencia detrás de la sección 1 del README y el material base para el
 artículo de Medium.
 
+**Origen de los datos.** Los registros de matrimonios y divorcios se obtuvieron del **portal de
+datos abiertos del Gobierno del Estado de Sonora**. Los índices de marginación provienen del
+CONAPO.
+
 Todas las cifras se obtuvieron con los módulos de `src/divorcios/` y son reproducibles con
 `divorcios-validate` y `divorcios-build`.
 
@@ -28,7 +32,7 @@ La marginación de 2015 y la de 2020 están en **escalas distintas** (estandariz
 modo que restarlas directamente no tiene sentido. El cambio se calcula sobre puntajes z dentro de
 Sonora y sobre el grado ordinal, que sí es comparable.
 
-## 2. Hallazgo principal: cinco años de divorcios están truncados
+## 2. Hallazgo principal: cinco años de divorcios llegan incompletos
 
 | Año | Registros | Municipios cubiertos | % del total |
 |---|---|---|---|
@@ -44,20 +48,25 @@ Sonora y sobre el grado ordinal, que sí es comparable.
 | 2024 | 6,786 | 63 | 25.29 % |
 
 Los cinco primeros años suman **498 registros: 1.9 % de la década**. No son años con pocos
-divorcios; son archivos cortados. Tres pruebas independientes lo confirman:
+divorcios: los archivos solo cubren una fracción del estado. **La causa no está documentada** —
+pudo ser un export parcial del portal, un filtro aplicado en la consulta o una descarga
+interrumpida—, porque los archivos no traen metadatos que la expliquen. Lo que sí se puede
+verificar es el patrón, con tres pruebas independientes:
 
 1. **Cobertura geográfica.** 2015 toca 17 municipios de 72; 2024 toca 63. El número de
    municipios distintos crece de forma monótona con el tamaño del archivo, que es exactamente el
-   patrón de un archivo ordenado y cortado a la mitad.
+   patrón de un export parcial de un archivo ordenado.
 2. **Concentración anómala.** En 2015 Hermosillo (municipio 30) acumula el 51.5 % de las filas,
    contra 24-30 % en los años completos.
 3. **Patrón de valores faltantes.** `fecha_matrimonio` falta en 30-42 % de las filas de
-   2015-2019, pero solo en 0.3-1.4 % de las de 2020-2024. Los archivos cortos vienen de una
+   2015-2019, pero solo en 0.3-1.4 % de las de 2020-2024. Los archivos incompletos vienen de una
    extracción distinta y peor.
 
-**Decisión.** El pipeline detecta el truncamiento con dos criterios simultáneos —volumen y
-cobertura de municipios— y excluye los años que fallan ambos (`validate.detectar_ventana`). El
-criterio de cobertura es el decisivo; ver el punto 3.
+**Decisión.** El pipeline detecta la cobertura insuficiente con dos criterios simultáneos —volumen
+y cobertura de municipios— y excluye los años que fallan ambos (`validate.detectar_ventana`). El
+criterio de cobertura es el decisivo; ver el punto 3. La detección es automática y queda auditada
+año por año en `artifacts/reports/validation.json`, de modo que si algún día llegan archivos
+completos entran solos, sin cambiar configuración ni código.
 
 ## 3. 2020 no es truncamiento, es el cierre de juzgados
 
@@ -162,8 +171,30 @@ de captura; recortarlo a 12 inventaría un dato. Se marca como nulo y se cuenta.
 1. **Ventana 2020-2024**, detectada automáticamente y auditable, no fijada a mano.
 2. **Panel municipio × mes** con rejilla completa (72 × 120), porque un conteo ausente es un cero
    y no un dato faltante.
-3. **Los años truncados se marcan `NaN`**, no `0`, para que sus lags se propaguen como nulos.
+3. **Los años incompletos se marcan `NaN`**, no `0`, para que sus lags se propaguen como nulos.
 4. **Calentamiento de 12 meses** explícito: sin historia previa los lags de 12 meses no existen.
 5. **Efectos fijos por municipio** en la variante servida, porque el tamaño del municipio domina
    cualquier otra señal.
 6. **La marginación se reporta como hallazgo negativo**, no se esconde ni se fuerza.
+
+## 8. Qué pasa si llegan datos completos
+
+Este documento describe el estado de los archivos en 2026, no una propiedad del problema. La
+documentación de los datos incompletos tiene una consecuencia práctica: **el proyecto queda como
+un punto de partida reproducible** para quien tenga o consiga los registros completos, sea porque
+los obtuvo del portal con otro criterio de consulta o porque en unos años el portal publique
+periodos que hoy no están.
+
+El diseño lo permite sin tocar código:
+
+- La **ventana temporal se recalcula** en cada construcción a partir de la cobertura observada
+  (`validate.detectar_ventana`); no está escrita en el código.
+- Los **umbrales de detección** son configurables (`data.ventana.*`), por si los nuevos archivos
+  requieren otro criterio.
+- La **ingesta tolera** cambios de codificación, de nombre de columna y de orden.
+- El **`run_id` cambia** porque cambia la huella de los datos, así que las corridas viejas y nuevas
+  quedan distinguibles y comparables en el mismo registro.
+
+Con una década completa, la tabla de ablación contra los cuatro baselines —hoy en
+`artifacts/reports/metrics.md`— se puede leer con una ventana del doble de tamaño. Si el resultado
+contradice lo que se reporta aquí, el repositorio ya tiene el andamiaje para mostrarlo.

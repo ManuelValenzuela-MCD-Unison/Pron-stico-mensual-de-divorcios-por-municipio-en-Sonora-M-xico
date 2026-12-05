@@ -23,7 +23,7 @@ artifacts/
 Thumbs.db
 *.log
 
-# Datos crudos: SÍ se versionan (son datos públicos del INEGI/CONAPO y pesan ~2.5 MB).
+# Datos crudos: SÍ se versionan (datos abiertos del Estado de Sonora y del CONAPO, ~2.5 MB).
 # Solo se excluyen salidas intermedias si alguna vez se escriben aquí.
 data/processed/
 data/interim/
